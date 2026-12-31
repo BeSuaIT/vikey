@@ -1,5 +1,13 @@
 # ViKey Change Log (kế thừa OpenKey)
 
+## Chưa phát hành (sau 2.1.0)
+
+### Có gì mới
+- Giao diện Windows mới theo bố cục UniKey / EVKey: khối "Điều khiển" cố định ở trên (Bảng mã, Kiểu gõ, Chế độ gõ, Phím chuyển đang dùng), cột nút Đóng / Thoát bên phải, các tab **Cơ bản / Phím tắt / Hệ thống**, hàng nút Mặc định / Giới thiệu / Hướng dẫn và liên kết GitHub ở dưới.
+- Tab **Phím tắt**: cấu hình phím chuyển Việt/Anh (Ctrl/Shift/Alt/Win + phím, Kêu Beep) và phím chuyển mã nhanh; nút mở nhanh Bảng gõ tắt / Công cụ chuyển mã.
+- Tab **Cơ bản**: gom Tùy chọn khác + Gõ tắt và gõ nhanh; tab **Hệ thống**: Khởi động & hiển thị + Cập nhật.
+- Hộp thoại Giới thiệu cập nhật thương hiệu ViKey; kiểm tra bản mới trỏ về `BeSuaIT/vikey/version.json`.
+
 ## ViKey 2.1.0 (31/12/2026)
 
 ### Có gì mới

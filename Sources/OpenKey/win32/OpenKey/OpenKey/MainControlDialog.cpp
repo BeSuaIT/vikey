@@ -1,12 +1,11 @@
 ﻿/*----------------------------------------------------------
-OpenKey - The Cross platform Open source Vietnamese Keyboard application.
+ViKey - Bộ gõ Tiếng Việt nguồn mở (fork từ OpenKey)
 
 Copyright (C) 2019 Mai Vu Tuyen
-Contact: maivutuyen.91@gmail.com
 Github: https://github.com/tuyenvm/OpenKey
-Fanpage: https://www.facebook.com/OpenKeyVN
+ViKey fork: https://github.com/BeSuaIT/vikey
 
-This file is belong to the OpenKey project, Win32 version
+This file is belong to the ViKey project, Win32 version
 which is released under GPL license.
 You can fork, modify, improve this program. If you
 redistribute your new version, it MUST be open source.
@@ -17,6 +16,9 @@ redistribute your new version, it MUST be open source.
 #include <Uxtheme.h>
 
 #pragma comment(lib, "UxTheme.lib")
+
+static const TCHAR* VIKEY_URL = _T("https://github.com/BeSuaIT/vikey");
+static const TCHAR* VIKEY_HELP_URL = _T("https://github.com/BeSuaIT/vikey/blob/main/README.md");
 
 static Uint16 _lastKeyCode;
 
@@ -55,139 +57,163 @@ void MainControlDialog::initDialog() {
     }
     createToolTip(comboBoxTableCode, IDS_STRING_CODE);
 
-    //init tabview
-    hTab = GetDlgItem(hDlg, IDC_TAB_CONTROL);
-    TCITEM tci = { 0 };
-    tci.mask = TCIF_TEXT;
-    tci.pszText = (LPWSTR)_T("Bộ gõ");
-    TabCtrl_InsertItem(hTab, 0, &tci);
-    tci.pszText = (LPWSTR)_T("Gõ tắt");
-    TabCtrl_InsertItem(hTab, 1, &tci);
-    tci.pszText = (LPWSTR)_T("Hệ thống");
-    TabCtrl_InsertItem(hTab, 2, &tci);
-    tci.pszText = (LPWSTR)_T("Thông tin");
-    TabCtrl_InsertItem(hTab, 3, &tci);
-    RECT r;
-    TabCtrl_GetItemRect(hTab, 0, &r);
-    TabCtrl_SetItemSize(hTab, r.right - r.left, (r.bottom - r.top) * 1.428f);
-
-    //create tab page
-    hTabPage1 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_GENERAL), hDlg, tabPageEventProc, (LPARAM)this);
-    hTabPage2 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_MACRO), hDlg, tabPageEventProc, (LPARAM)this);
-    hTabPage3 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_SYSTEM), hDlg, tabPageEventProc, (LPARAM)this);
-    hTabPage4 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_INFO), hDlg, tabPageEventProc, (LPARAM)this);
-    RECT rc;//find tab control's rectangle
-    GetWindowRect(hTab, &rc);
-    POINT offset = { 0 };
-    ScreenToClient(hDlg, &offset);
-    OffsetRect(&rc, offset.x, offset.y); //convert to client coordinates
-    rc.top += (LONG)((r.bottom - r.top) * 1.428f);
-    SetWindowPos(hTabPage1, 0, rc.left + 1, rc.top + 3, rc.right - rc.left - 5, rc.bottom - rc.top - 5, SWP_HIDEWINDOW);
-    SetWindowPos(hTabPage2, 0, rc.left + 1, rc.top + 3, rc.right - rc.left - 5, rc.bottom - rc.top - 6, SWP_HIDEWINDOW);
-    SetWindowPos(hTabPage3, 0, rc.left + 1, rc.top + 3, rc.right - rc.left - 5, rc.bottom - rc.top - 6, SWP_HIDEWINDOW);
-    SetWindowPos(hTabPage4, 0, rc.left + 1, rc.top + 3, rc.right - rc.left - 5, rc.bottom - rc.top - 6, SWP_HIDEWINDOW);
-    onTabIndexChanged();
-
-    checkCtrl = GetDlgItem(hDlg, IDC_CHECK_SWITCH_KEY_CTRL);
-    createToolTip(checkCtrl, IDS_STRING_CTRL);
-
-    checkAlt = GetDlgItem(hDlg, IDC_CHECK_SWITCH_KEY_ALT);
-    createToolTip(checkAlt, IDS_STRING_ALT);
-
-    checkWin = GetDlgItem(hDlg, IDC_CHECK_SWITCH_KEY_WIN);
-    createToolTip(checkWin, IDS_STRING_WIN);
-
-    checkShift = GetDlgItem(hDlg, IDC_CHECK_SWITCH_KEY_SHIFT);
-    createToolTip(checkShift, IDS_STRING_SHIFT);
-
-    textSwitchKey = GetDlgItem(hDlg, IDC_SWITCH_KEY_KEY);
-    createToolTip(textSwitchKey, IDS_STRING_SWITCH_KEY);
-
-    checkBeep = GetDlgItem(hDlg, IDC_CHECK_SWITCH_KEY_BEEP);
-    createToolTip(checkBeep, IDS_STRING_BEEP);
-
+    //---- top "Điều khiển" group (always visible) ----
     checkVietnamese = GetDlgItem(hDlg, IDC_RADIO_METHOD_VIETNAMESE);
     createToolTip(checkVietnamese, IDS_STRING_VIET);
 
     checkEnglish = GetDlgItem(hDlg, IDC_RADIO_METHOD_ENGLISH);
     createToolTip(checkEnglish, IDS_STRING_ENG);
 
-    /*--------end common---------*/
+    staticHotkeySummary = GetDlgItem(hDlg, IDC_STATIC_HOTKEY_SUMMARY);
 
-    checkModernOrthorgraphy = GetDlgItem(hTabPage1, IDC_CHECK_MODERN_ORTHORGRAPHY);
-    createToolTip(checkModernOrthorgraphy, IDS_STRING_MORDEN_ORTHORGRAPHY);
+    //---- tab control ----
+    hTab = GetDlgItem(hDlg, IDC_TAB_CONTROL);
+    TCITEM tci = { 0 };
+    tci.mask = TCIF_TEXT;
+    const TCHAR* tabTitles[3] = { _T("Cơ bản"), _T("Phím tắt"), _T("Hệ thống") };
+    for (int i = 0; i < 3; i++) {
+        tci.pszText = (LPWSTR)tabTitles[i];
+        TabCtrl_InsertItem(hTab, i, &tci);
+    }
 
-    checkFixRecommendBrowser = GetDlgItem(hTabPage1, IDC_CHECK_FIX_RECOMMEND_BROWSER);
-    createToolTip(checkFixRecommendBrowser, IDS_STRING_FIX_BROWSER);
+    //enlarge the tab header and give the labels some padding (EVKey style)
+    {
+        HFONT hFont = (HFONT)SendMessage(hTab, WM_GETFONT, 0, 0);
+        HDC hdc = GetDC(hTab);
+        HGDIOBJ oldFont = SelectObject(hdc, hFont);
+        TEXTMETRIC tm = { 0 };
+        GetTextMetrics(hdc, &tm);
+        int maxTextWidth = 0;
+        for (int i = 0; i < 3; i++) {
+            SIZE size = { 0 };
+            GetTextExtentPoint32(hdc, tabTitles[i], (int)lstrlen(tabTitles[i]), &size);
+            if (size.cx > maxTextWidth) maxTextWidth = size.cx;
+        }
+        SelectObject(hdc, oldFont);
+        ReleaseDC(hTab, hdc);
+        int itemWidth = maxTextWidth + 34;
+        int itemHeight = tm.tmHeight + 12;
+        RECT r = { 0, 0, itemWidth, itemHeight };
+        TabCtrl_SetItemSize(hTab, itemWidth, itemHeight);
+        TabCtrl_SetPadding(hTab, 0, 0);
+        (void)r;
+    }
 
+    //create tab pages
+    hTabPage1 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_GENERAL), hDlg, tabPageEventProc, (LPARAM)this);
+    hTabPage2 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_HOTKEY), hDlg, tabPageEventProc, (LPARAM)this);
+    hTabPage3 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_SYSTEM), hDlg, tabPageEventProc, (LPARAM)this);
+
+    //fit the pages into the display area of the tab control
+    RECT rc;
+    GetClientRect(hTab, &rc);
+    TabCtrl_AdjustRect(hTab, FALSE, &rc);
+    MapWindowPoints(hTab, hDlg, (LPPOINT)&rc, 2);
+    const int pageW = rc.right - rc.left;
+    const int pageH = rc.bottom - rc.top;
+    SetWindowPos(hTabPage1, 0, rc.left, rc.top, pageW, pageH, SWP_HIDEWINDOW | SWP_NOZORDER);
+    SetWindowPos(hTabPage2, 0, rc.left, rc.top, pageW, pageH, SWP_HIDEWINDOW | SWP_NOZORDER);
+    SetWindowPos(hTabPage3, 0, rc.left, rc.top, pageW, pageH, SWP_HIDEWINDOW | SWP_NOZORDER);
+
+    /*------------ tab "Cơ bản" -------------*/
     checkSpelling = GetDlgItem(hTabPage1, IDC_CHECK_SPELLING);
     createToolTip(checkSpelling, IDS_STRING_SPELLING_CHECK);
 
     checkRestoreIfWrongSpelling = GetDlgItem(hTabPage1, IDC_CHECK_RESTORE_IF_WRONG_SPELLING);
     createToolTip(checkRestoreIfWrongSpelling, IDS_STRING_RESTORE_IF_WRONG_SPELLING);
 
-    checkAllowZWJF = GetDlgItem(hTabPage1, IDC_CHECK_ALLOW_ZJWF);
-    createToolTip(checkAllowZWJF, IDS_STRING_ALLOW_ZWFJ);
-
     checkTempOffSpelling = GetDlgItem(hTabPage1, IDC_CHECK_TEMP_OFF_SPELLING);
     createToolTip(checkTempOffSpelling, IDS_STRING_TEMP_OFF_SPELLING);
 
-    checkSmartSwitchKey = GetDlgItem(hTabPage1, IDC_CHECK_SMART_SWITCH_KEY);
-    createToolTip(checkSmartSwitchKey, IDS_STRING_SMART_SWITCH_KEY);
+    checkModernOrthorgraphy = GetDlgItem(hTabPage1, IDC_CHECK_MODERN_ORTHORGRAPHY);
+    createToolTip(checkModernOrthorgraphy, IDS_STRING_MORDEN_ORTHORGRAPHY);
+
+    checkAllowZWJF = GetDlgItem(hTabPage1, IDC_CHECK_ALLOW_ZJWF);
+    createToolTip(checkAllowZWJF, IDS_STRING_ALLOW_ZWFJ);
 
     checkCapsFirstChar = GetDlgItem(hTabPage1, IDC_CHECK_CAPS_FIRST_CHAR);
     createToolTip(checkCapsFirstChar, IDS_STRING_CAPS_FIRST_CHAR);
 
-    checkRememberTableCode = GetDlgItem(hTabPage1, IDC_CHECK_SMART_SWITCH_CODE);
-    createToolTip(checkRememberTableCode, IDS_STRING_REMEMBER_TABLE_CODE);
+    checkTempOffOpenKey = GetDlgItem(hTabPage1, IDC_CHECK_TEMP_OFF_OPEN_KEY);
+    createToolTip(checkTempOffOpenKey, IDS_STRING_TEMP_OFF_OPENKEY);
+
+    checkFixRecommendBrowser = GetDlgItem(hTabPage1, IDC_CHECK_FIX_RECOMMEND_BROWSER);
+    createToolTip(checkFixRecommendBrowser, IDS_STRING_FIX_BROWSER);
 
     checkAllowOtherLanguages = GetDlgItem(hTabPage1, IDC_CHECK_OTHER_LANGUAGES);
     createToolTip(checkAllowOtherLanguages, IDS_STRING_OTHER_LANGUAGES);
 
-    checkTempOffOpenKey = GetDlgItem(hTabPage1, IDC_CHECK_TEMP_OFF_OPEN_KEY);
-    createToolTip(checkTempOffOpenKey, IDS_STRING_TEMP_OFF_OPENKEY);
+    checkSmartSwitchKey = GetDlgItem(hTabPage1, IDC_CHECK_SMART_SWITCH_KEY);
+    createToolTip(checkSmartSwitchKey, IDS_STRING_SMART_SWITCH_KEY);
 
-    /*------------end tab 1----------------*/
+    checkRememberTableCode = GetDlgItem(hTabPage1, IDC_CHECK_SMART_SWITCH_CODE);
+    createToolTip(checkRememberTableCode, IDS_STRING_REMEMBER_TABLE_CODE);
 
-    checkQuickStartConsonant = GetDlgItem(hTabPage2, IDC_CHECK_QUICK_START_CONSONANT);
-    createToolTip(checkQuickStartConsonant, IDS_STRING_START_CONSONANT);
-
-    checkQuickEndConsonant = GetDlgItem(hTabPage2, IDC_CHECK_QUICK_END_CONSONANT);
-    createToolTip(checkQuickEndConsonant, IDS_STRING_END_CONSONANT);
-
-    checkQuickTelex = GetDlgItem(hTabPage2, IDC_CHECK_QUICK_TELEX);
+    checkQuickTelex = GetDlgItem(hTabPage1, IDC_CHECK_QUICK_TELEX);
     createToolTip(checkQuickTelex, IDS_STRING_QUICK_TELEX);
 
-    checkUseMacro = GetDlgItem(hTabPage2, IDC_CHECK_USE_MACRO);
+    checkQuickStartConsonant = GetDlgItem(hTabPage1, IDC_CHECK_QUICK_START_CONSONANT);
+    createToolTip(checkQuickStartConsonant, IDS_STRING_START_CONSONANT);
+
+    checkQuickEndConsonant = GetDlgItem(hTabPage1, IDC_CHECK_QUICK_END_CONSONANT);
+    createToolTip(checkQuickEndConsonant, IDS_STRING_END_CONSONANT);
+
+    checkUseMacro = GetDlgItem(hTabPage1, IDC_CHECK_USE_MACRO);
     createToolTip(checkUseMacro, IDS_STRING_MACRO);
 
-    checkUseMacroInEnglish = GetDlgItem(hTabPage2, IDC_CHECK_USE_MACRO_IN_ENGLISH);
+    checkUseMacroInEnglish = GetDlgItem(hTabPage1, IDC_CHECK_USE_MACRO_IN_ENGLISH);
     createToolTip(checkUseMacroInEnglish, IDS_STRING_MACRO_IN_ENG);
 
-    checkMacroAutoCaps = GetDlgItem(hTabPage2, IDC_CHECK_AUTO_CAPS);
+    checkMacroAutoCaps = GetDlgItem(hTabPage1, IDC_CHECK_AUTO_CAPS);
     createToolTip(checkMacroAutoCaps, IDS_STRING_MACRO_AUTO_CAP);
 
-    hUpdateButton = GetDlgItem(hDlg, IDC_BUTTON_CHECK_UPDATE);
+    if (HWND hMacroTableBtn = GetDlgItem(hTabPage1, IDC_BUTTON_MACRO_TABLE)) {
+        createToolTip(hMacroTableBtn, IDS_STRING_MACRO);
+    }
 
-    /*------------end tab 2----------------*/
+    /*------------ tab "Phím tắt" -------------*/
+    checkCtrl = GetDlgItem(hTabPage2, IDC_CHECK_SWITCH_KEY_CTRL);
+    createToolTip(checkCtrl, IDS_STRING_CTRL);
 
-    checkModernIcon = GetDlgItem(hTabPage3, IDC_CHECK_MODERN_ICON);
-    createToolTip(checkModernIcon, IDS_STRING_MODERN_ICON);
+    checkAlt = GetDlgItem(hTabPage2, IDC_CHECK_SWITCH_KEY_ALT);
+    createToolTip(checkAlt, IDS_STRING_ALT);
 
-    checkShowOnStartup = GetDlgItem(hTabPage3, IDC_CHECK_SHOW_ON_STARTUP);
-    createToolTip(checkShowOnStartup, IDS_STRING_SHOW_ON_STARTUP);
+    checkWin = GetDlgItem(hTabPage2, IDC_CHECK_SWITCH_KEY_WIN);
+    createToolTip(checkWin, IDS_STRING_WIN);
 
+    checkShift = GetDlgItem(hTabPage2, IDC_CHECK_SWITCH_KEY_SHIFT);
+    createToolTip(checkShift, IDS_STRING_SHIFT);
+
+    textSwitchKey = GetDlgItem(hTabPage2, IDC_SWITCH_KEY_KEY);
+    createToolTip(textSwitchKey, IDS_STRING_SWITCH_KEY);
+
+    checkBeep = GetDlgItem(hTabPage2, IDC_CHECK_SWITCH_KEY_BEEP);
+    createToolTip(checkBeep, IDS_STRING_BEEP);
+
+    checkConvertCtrl = GetDlgItem(hTabPage2, IDC_CHECK_CONVERT_KEY_CTRL);
+    checkConvertAlt = GetDlgItem(hTabPage2, IDC_CHECK_CONVERT_KEY_ALT);
+    checkConvertWin = GetDlgItem(hTabPage2, IDC_CHECK_CONVERT_KEY_WIN);
+    checkConvertShift = GetDlgItem(hTabPage2, IDC_CHECK_CONVERT_KEY_SHIFT);
+    textConvertKey = GetDlgItem(hTabPage2, IDC_CONVERT_KEY_KEY);
+
+    /*------------ tab "Hệ thống" -------------*/
     checkRunWithWindows = GetDlgItem(hTabPage3, IDC_CHECK_RUN_WITH_WINDOWS);
     createToolTip(checkRunWithWindows, IDS_STRING_RUN_ON_STARTUP);
-
-    checkCreateDesktopShortcut = GetDlgItem(hTabPage3, IDC_CHECK_CHECK_CREATE_SHORTCUT);
-    createToolTip(checkCreateDesktopShortcut, IDS_STRING_CREATE_DESKTOP);
 
     checkRunAsAdmin = GetDlgItem(hTabPage3, IDC_CHECK_RUN_AS_ADMIN);
     createToolTip(checkRunAsAdmin, IDS_STRING_RUN_AS_ADMIN);
 
-    checkCheckNewVersion = GetDlgItem(hTabPage3, IDC_CHECK_CHECK_UPDATE);
-    createToolTip(checkCheckNewVersion, IDS_STRING_CHECK_UPDATE);
+    checkShowOnStartup = GetDlgItem(hTabPage3, IDC_CHECK_SHOW_ON_STARTUP);
+    createToolTip(checkShowOnStartup, IDS_STRING_SHOW_ON_STARTUP);
+
+    checkCreateDesktopShortcut = GetDlgItem(hTabPage3, IDC_CHECK_CHECK_CREATE_SHORTCUT);
+    createToolTip(checkCreateDesktopShortcut, IDS_STRING_CREATE_DESKTOP);
+
+    checkModernIcon = GetDlgItem(hTabPage3, IDC_CHECK_MODERN_ICON);
+    createToolTip(checkModernIcon, IDS_STRING_MODERN_ICON);
+
+    checkFixChromium = GetDlgItem(hTabPage3, IDC_CHECK_FIX_CHROMIUM);
+    createToolTip(checkFixChromium, IDS_STRING_FIX_CHROMIUM);
 
     checkSupportMetroApp = GetDlgItem(hTabPage3, IDC_CHECK_SUPPORT_METRO_APP);
     createToolTip(checkSupportMetroApp, IDS_STRING_SUPPORT_METRO);
@@ -195,14 +221,17 @@ void MainControlDialog::initDialog() {
     checkUseClipboard = GetDlgItem(hTabPage3, IDC_CHECK_USE_CLIPBOARD);
     createToolTip(checkUseClipboard, IDS_STRING_USE_CLIPBOARD);
 
-    checkFixChromium = GetDlgItem(hTabPage3, IDC_CHECK_FIX_CHROMIUM);
-    createToolTip(checkFixChromium, IDS_STRING_FIX_CHROMIUM);
+    checkCheckNewVersion = GetDlgItem(hTabPage3, IDC_CHECK_CHECK_UPDATE);
+    createToolTip(checkCheckNewVersion, IDS_STRING_CHECK_UPDATE);
 
-    /*------------end tab 3----------------*/
+    hUpdateButton = GetDlgItem(hTabPage3, IDC_BUTTON_CHECK_UPDATE);
 
+    //button icons
     SendDlgItemMessage(hDlg, IDBUTTON_OK, BM_SETIMAGE, IMAGE_ICON, (LPARAM)LoadIcon(hIns, MAKEINTRESOURCEW(IDI_ICON_OK_BUTTON)));
     SendDlgItemMessage(hDlg, ID_BTN_DEFAULT, BM_SETIMAGE, IMAGE_ICON, (LPARAM)LoadIcon(hIns, MAKEINTRESOURCEW(IDI_ICON_DEFAULT_BUTTON)));
     SendDlgItemMessage(hDlg, IDBUTTON_EXIT, BM_SETIMAGE, IMAGE_ICON, (LPARAM)LoadIcon(hIns, MAKEINTRESOURCEW(IDI_ICON_EXIT_BUTTON)));
+
+    onTabIndexChanged();
     fillData();
 }
 
@@ -225,7 +254,7 @@ INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
             int msgboxID = MessageBox(
                 hDlg,
                 _T("Bạn có chắc chắn muốn thiết lập lại cài đặt gốc?"),
-                _T("OpenKey"),
+                _T("ViKey"),
                 MB_ICONEXCLAMATION | MB_YESNO
             );
             if (msgboxID == IDYES) {
@@ -236,11 +265,20 @@ INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
         case IDC_BUTTON_MACRO_TABLE:
             AppDelegate::getInstance()->onMacroTable();
             break;
+        case IDC_BUTTON_CONVERT_TOOL:
+            AppDelegate::getInstance()->onConvertTool();
+            break;
         case IDC_BUTTON_CHECK_UPDATE:
             onUpdateButton();
             break;
+        case IDC_BUTTON_ABOUT:
+            AppDelegate::getInstance()->onOpenKeyAbout();
+            break;
+        case IDC_BUTTON_HELP:
+            ShellExecute(NULL, _T("open"), VIKEY_HELP_URL, NULL, NULL, SW_SHOWNORMAL);
+            break;
         case IDC_BUTTON_GO_SOURCE_CODE:
-            ShellExecute(NULL, _T("open"), _T("https://github.com/tuyenvm/OpenKey"), NULL, NULL, SW_SHOWNORMAL);
+            ShellExecute(NULL, _T("open"), VIKEY_URL, NULL, NULL, SW_SHOWNORMAL);
             break;
         default:
             if (HIWORD(wParam) == CBN_SELCHANGE) {
@@ -268,10 +306,10 @@ INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
         case NM_CLICK:
         case NM_RETURN: {
             PNMLINK link = (PNMLINK)lParam;
-            if (link->hdr.idFrom == IDC_SYSLINK_HOME_PAGE)
-                ShellExecute(NULL, _T("open"), _T("http://open-key.org"), NULL, NULL, SW_SHOWNORMAL);
+            if (link->hdr.idFrom == IDC_SYSLINK_VIKEY || link->hdr.idFrom == IDC_SYSLINK_HOME_PAGE)
+                ShellExecute(NULL, _T("open"), VIKEY_URL, NULL, NULL, SW_SHOWNORMAL);
             else if (link->hdr.idFrom == IDC_SYSLINK_FANPAGE)
-                ShellExecute(NULL, _T("open"), _T("https://www.facebook.com/OpenKeyVN"), NULL, NULL, SW_SHOWNORMAL);
+                ShellExecute(NULL, _T("open"), _T("https://github.com/tuyenvm/OpenKey"), NULL, NULL, SW_SHOWNORMAL);
             else if (link->hdr.idFrom == IDC_SYSLINK_AUTHOR_EMAIL)
                 ShellExecute(NULL, _T("open"), _T("mailto:maivutuyen.91@gmail.com"), NULL, NULL, SW_SHOWNORMAL);
             break;
@@ -334,8 +372,14 @@ void MainControlDialog::fillData() {
     setSwitchKeyText(textSwitchKey, (vSwitchKeyStatus >> 24) & 0xFF);
     SendMessage(checkBeep, BM_SETCHECK, HAS_BEEP(vSwitchKeyStatus) ? 1 : 0, 0);
 
-    SendMessage(checkVietnamese, BM_SETCHECK, vLanguage, 0);
-    SendMessage(checkEnglish, BM_SETCHECK, !vLanguage, 0);
+    SendMessage(checkConvertCtrl, BM_SETCHECK, HAS_CONTROL(convertToolHotKey) ? 1 : 0, 0);
+    SendMessage(checkConvertAlt, BM_SETCHECK, HAS_OPTION(convertToolHotKey) ? 1 : 0, 0);
+    SendMessage(checkConvertWin, BM_SETCHECK, HAS_COMMAND(convertToolHotKey) ? 1 : 0, 0);
+    SendMessage(checkConvertShift, BM_SETCHECK, HAS_SHIFT(convertToolHotKey) ? 1 : 0, 0);
+    setSwitchKeyText(textConvertKey, (convertToolHotKey >> 24) & 0xFF);
+
+    SendMessage(checkVietnamese, BM_SETCHECK, vLanguage ? 1 : 0, 0);
+    SendMessage(checkEnglish, BM_SETCHECK, vLanguage ? 0 : 1, 0);
 
     SendMessage(checkModernOrthorgraphy, BM_SETCHECK, vUseModernOrthography ? 1 : 0, 0);
     SendMessage(checkFixRecommendBrowser, BM_SETCHECK, vFixRecommendBrowser ? 1 : 0, 0);
@@ -371,10 +415,7 @@ void MainControlDialog::fillData() {
     EnableWindow(checkTempOffSpelling, vCheckSpelling);
     EnableWindow(checkFixChromium, vFixRecommendBrowser);
 
-    //tab info
-    wchar_t buffer[256];
-    wsprintfW(buffer, _T("Phiên bản %s cho Windows - Ngày cập nhật: %s"), OpenKeyHelper::getVersionString().c_str(), _T(__DATE__));
-    SendDlgItemMessage(hTabPage4, IDC_STATIC_APP_VERSION_INFO, WM_SETTEXT, 0, LPARAM(buffer));
+    updateHotkeySummary();
 }
 
 void MainControlDialog::setSwitchKey(const unsigned short& code) {
@@ -383,6 +424,28 @@ void MainControlDialog::setSwitchKey(const unsigned short& code) {
     vSwitchKeyStatus &= 0x00FFFFFF;
     vSwitchKeyStatus |= ((unsigned int)code << 24);
     APP_SET_DATA(vSwitchKeyStatus, vSwitchKeyStatus);
+}
+
+void MainControlDialog::updateHotkeySummary() {
+    if (!staticHotkeySummary) return;
+    wstring text;
+    if (HAS_CONTROL(vSwitchKeyStatus)) text += L"Ctrl + ";
+    if (HAS_SHIFT(vSwitchKeyStatus)) text += L"Shift + ";
+    if (HAS_OPTION(vSwitchKeyStatus)) text += L"Alt + ";
+    if (HAS_COMMAND(vSwitchKeyStatus)) text += L"Win + ";
+    UINT16 code = (UINT16)((vSwitchKeyStatus >> 24) & 0xFF); //same byte the hotkey edit shows
+    if (code != 0xFE && code != 0) {
+        if (code == KEY_SPACE) {
+            text += L"Space";
+        } else {
+            TCHAR key[2] = { (TCHAR)code, 0 };
+            text += key;
+        }
+    } else if (!text.empty()) {
+        text.erase(text.size() - 3); //remove trailing " + "
+    }
+    if (text.empty()) text = L"(chưa đặt)";
+    SetWindowText(staticHotkeySummary, text.c_str());
 }
 
 void MainControlDialog::onComboBoxSelected(const HWND& hCombobox, const int& comboboxId) {
@@ -406,30 +469,58 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
         vSwitchKeyStatus &= (~0x100);
         vSwitchKeyStatus |= val << 8;
         APP_SET_DATA(vSwitchKeyStatus, vSwitchKeyStatus);
+        updateHotkeySummary();
     }
     else if (hWnd == checkAlt) {
         val = (int)SendMessage(checkAlt, BM_GETCHECK, 0, 0);
         vSwitchKeyStatus &= (~0x200);
         vSwitchKeyStatus |= val << 9;
         APP_SET_DATA(vSwitchKeyStatus, vSwitchKeyStatus);
+        updateHotkeySummary();
     }
     else if (hWnd == checkWin) {
         val = (int)SendMessage(checkWin, BM_GETCHECK, 0, 0);
         vSwitchKeyStatus &= (~0x400);
         vSwitchKeyStatus |= val << 10;
         APP_SET_DATA(vSwitchKeyStatus, vSwitchKeyStatus);
+        updateHotkeySummary();
     }
     else if (hWnd == checkShift) {
         val = (int)SendMessage(checkShift, BM_GETCHECK, 0, 0);
         vSwitchKeyStatus &= (~0x800);
         vSwitchKeyStatus |= val << 11;
         APP_SET_DATA(vSwitchKeyStatus, vSwitchKeyStatus);
+        updateHotkeySummary();
     }
     else if (hWnd == checkBeep) {
         val = (int)SendMessage(checkBeep, BM_GETCHECK, 0, 0);
         vSwitchKeyStatus &= (~0x8000);
         vSwitchKeyStatus |= val << 15;
         APP_SET_DATA(vSwitchKeyStatus, vSwitchKeyStatus);
+    }
+    else if (hWnd == checkConvertCtrl) {
+        val = (int)SendMessage(checkConvertCtrl, BM_GETCHECK, 0, 0);
+        convertToolHotKey &= (~0x100);
+        convertToolHotKey |= val << 8;
+        APP_SET_DATA(convertToolHotKey, convertToolHotKey);
+    }
+    else if (hWnd == checkConvertAlt) {
+        val = (int)SendMessage(checkConvertAlt, BM_GETCHECK, 0, 0);
+        convertToolHotKey &= (~0x200);
+        convertToolHotKey |= val << 9;
+        APP_SET_DATA(convertToolHotKey, convertToolHotKey);
+    }
+    else if (hWnd == checkConvertWin) {
+        val = (int)SendMessage(checkConvertWin, BM_GETCHECK, 0, 0);
+        convertToolHotKey &= (~0x400);
+        convertToolHotKey |= val << 10;
+        APP_SET_DATA(convertToolHotKey, convertToolHotKey);
+    }
+    else if (hWnd == checkConvertShift) {
+        val = (int)SendMessage(checkConvertShift, BM_GETCHECK, 0, 0);
+        convertToolHotKey &= (~0x800);
+        convertToolHotKey |= val << 11;
+        APP_SET_DATA(convertToolHotKey, convertToolHotKey);
     }
     else if (hWnd == checkVietnamese) {
         val = (int)SendMessage(checkVietnamese, BM_GETCHECK, 0, 0);
@@ -576,6 +667,23 @@ void MainControlDialog::onCharacter(const HWND& hWnd, const UINT16& keyCode) {
         }
         setSwitchKey(code);
         setSwitchKeyText(hWnd, code);
+        updateHotkeySummary();
+    }
+    else if (hWnd == textConvertKey) {
+        UINT16 code = GET_SWITCH_KEY(convertToolHotKey);
+        if (keyCode == VK_DELETE || keyCode == VK_BACK) {
+            code = 0xFE;
+        }
+        else if (keyCodeToCharacter(keyCode) != 0) {
+            code = keyCode;
+        }
+        convertToolHotKey &= 0xFFFFFF00;
+        convertToolHotKey |= code;
+        convertToolHotKey &= 0x00FFFFFF;
+        convertToolHotKey |= ((unsigned int)code << 24);
+        APP_SET_DATA(convertToolHotKey, convertToolHotKey);
+        setSwitchKeyText(hWnd, code);
+        SystemTrayHelper::updateData();
     }
 }
 
@@ -597,7 +705,6 @@ void MainControlDialog::onTabIndexChanged() {
     ShowWindow(hTabPage1, (index == 0) ? SW_SHOW : SW_HIDE);
     ShowWindow(hTabPage2, (index == 1) ? SW_SHOW : SW_HIDE);
     ShowWindow(hTabPage3, (index == 2) ? SW_SHOW : SW_HIDE);
-    ShowWindow(hTabPage4, (index == 3) ? SW_SHOW : SW_HIDE);
 }
 
 void MainControlDialog::onUpdateButton() {
@@ -606,13 +713,13 @@ void MainControlDialog::onUpdateButton() {
     if (OpenKeyManager::checkUpdate(newVersion)) {
         WCHAR msg[256];
         wsprintf(msg,
-            TEXT("OpenKey Có phiên bản mới (%s), bạn có muốn cập nhật không?"),
+            TEXT("ViKey có phiên bản mới (%s), bạn có muốn cập nhật không?"),
             utf8ToWideString(newVersion).c_str());
 
         int msgboxID = MessageBox(
             hDlg,
             msg,
-            _T("OpenKey Update"),
+            _T("ViKey Update"),
             MB_ICONEXCLAMATION | MB_YESNO
         );
         if (msgboxID == IDYES) {
@@ -627,7 +734,7 @@ void MainControlDialog::onUpdateButton() {
 
     }
     else {
-        MessageBox(hDlg, _T("Bạn đang dùng phiên bản mới nhất!"), _T("OpenKey Update"), MB_OK);
+        MessageBox(hDlg, _T("Bạn đang dùng phiên bản mới nhất!"), _T("ViKey Update"), MB_OK);
     }
     EnableWindow(hUpdateButton, true);
 }
@@ -637,8 +744,8 @@ void MainControlDialog::requestRestartAsAdmin() {
     if (vRunAsAdmin && !IsUserAnAdmin()) {
         int msgboxID = MessageBox(
             hDlg,
-            _T("Bạn cần phải khởi động lại OpenKey để kích hoạt chế độ Admin!\nBạn có muốn khởi động lại OpenKey không?"),
-            _T("OpenKey"),
+            _T("Bạn cần phải khởi động lại ViKey để kích hoạt chế độ Admin!\nBạn có muốn khởi động lại ViKey không?"),
+            _T("ViKey"),
             MB_ICONEXCLAMATION | MB_YESNO
         );
         if (msgboxID == IDYES) {

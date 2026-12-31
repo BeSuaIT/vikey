@@ -88,50 +88,49 @@ END
 
 IDD_ABOUTBOX DIALOGEX 0, 0, 287, 157
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Giới thiệu OpenKey"
+CAPTION "Giới thiệu ViKey"
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     ICON            IDI_APP_ICON,IDC_STATIC,14,17,20,20
-    LTEXT           "OpenKey",IDC_STATIC_APP_TITLE,45,14,206,33,SS_NOPREFIX
-    LTEXT           "Bộ gõ Tiếng Việt nguồn mở đa nền tảng",IDC_STATIC_APP_SUB_TITLE,45,40,215,12
+    LTEXT           "ViKey",IDC_STATIC_APP_TITLE,45,14,206,33,SS_NOPREFIX
+    LTEXT           "Bộ gõ Tiếng Việt nguồn mở - fork từ OpenKey",IDC_STATIC_APP_SUB_TITLE,45,40,215,12
     LTEXT           "Phien ban",IDC_STATIC_APP_VERSION,45,52,227,8
-    CONTROL         "<a>https://github.com/tuyenvm/OpenKey</a>",IDC_SYSLINK_HOME_PAGE,
-                    "SysLink",WS_TABSTOP,105,79,152,10
+    CONTROL         "<a>https://github.com/BeSuaIT/vikey</a>",IDC_SYSLINK_HOME_PAGE,
+                    "SysLink",WS_TABSTOP,105,79,175,10
     LTEXT           "Trang chủ:",IDC_STATIC_APP_SUB_TITLE2,45,79,47,8
     LTEXT           "Phiên bản mới:",IDC_STATIC_APP_SUB_TITLE3,45,91,58,8
-    LTEXT           "Fanpage:",IDC_STATIC_APP_SUB_TITLE4,45,103,47,8
-    CONTROL         "<a>https://github.com/tuyenvm/OpenKey/releases</a>",IDC_SYSLINK_NEW_VERSION,
+    LTEXT           "Bản gốc:",IDC_STATIC_APP_SUB_TITLE4,45,103,47,8
+    CONTROL         "<a>https://github.com/BeSuaIT/vikey/releases</a>",IDC_SYSLINK_NEW_VERSION,
                     "SysLink",WS_TABSTOP,105,91,175,10
-    CONTROL         "<a>https://www.facebook.com/OpenKeyVN</a>",IDC_SYSLINK_FANPAGE,
+    CONTROL         "<a>https://github.com/tuyenvm/OpenKey</a>",IDC_SYSLINK_FANPAGE,
                     "SysLink",WS_TABSTOP,105,104,175,10
-    CTEXT           "Mai Vũ Tuyên © 2019",IDC_STATIC_APP_SUB_TITLE5,80,142,130,8
+    CTEXT           "Mai Vũ Tuyên © 2019 · ViKey fork © 2026 BeSuaIT",IDC_STATIC_APP_SUB_TITLE5,50,142,190,8
     PUSHBUTTON      "Kiểm tra bản mới...",IDC_BUTTON_CHECK_VERSION,44,117,75,14
 END
 
-IDD_DIALOG_MAIN DIALOGEX 0, 0, 297, 261
+IDD_DIALOG_MAIN DIALOGEX 0, 0, 350, 332
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "OpenKey 1.4 - Bộ gõ Tiếng Việt"
+CAPTION "ViKey - Bộ gõ Tiếng Việt"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    PUSHBUTTON      "Cài đặt gốc",ID_BTN_DEFAULT,113,234,71,20
-    GROUPBOX        "Điều khiển",IDC_STATIC,7,7,283,73
-    LTEXT           "Kiểu gõ:",IDC_STATIC,14,23,27,8
-    COMBOBOX        IDC_COMBO_INPUT_TYPE,64,20,75,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "Bảng mã:",IDC_STATIC,158,23,38,8
-    COMBOBOX        IDC_COMBO_TABLE_CODE,193,20,90,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "Phím chuyển:",IDC_STATIC,14,41,44,8
-    CONTROL         "Ctrl",IDC_CHECK_SWITCH_KEY_CTRL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,64,40,27,10
-    CONTROL         "Alt",IDC_CHECK_SWITCH_KEY_ALT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,97,40,25,10
-    CONTROL         "Win",IDC_CHECK_SWITCH_KEY_WIN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,126,40,28,10
-    CONTROL         "Shift",IDC_CHECK_SWITCH_KEY_SHIFT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,158,40,31,10
-    EDITTEXT        IDC_SWITCH_KEY_KEY,193,38,35,12,ES_CENTER | ES_AUTOHSCROLL
-    CONTROL         "Kêu Beep",IDC_CHECK_SWITCH_KEY_BEEP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,243,40,43,10
-    LTEXT           "Chế độ gõ:",IDC_STATIC,14,60,36,8
-    CONTROL         "Tiếng Việt",IDC_RADIO_METHOD_VIETNAMESE,"Button",BS_AUTORADIOBUTTON,64,59,47,10
-    CONTROL         "Tiếng Anh",IDC_RADIO_METHOD_ENGLISH,"Button",BS_AUTORADIOBUTTON,158,59,48,10
-    DEFPUSHBUTTON   "Đóng",IDBUTTON_OK,200,234,71,20
-    PUSHBUTTON      "Tắt OpenKey",IDBUTTON_EXIT,26,234,71,20
-    CONTROL         "",IDC_TAB_CONTROL,"SysTabControl32",TCS_FIXEDWIDTH,7,89,283,140
+    GROUPBOX        "Điều khiển",IDC_STATIC,7,7,262,83
+    LTEXT           "Bảng mã:",IDC_STATIC,15,21,38,8
+    COMBOBOX        IDC_COMBO_TABLE_CODE,56,18,150,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Kiểu gõ:",IDC_STATIC,15,38,38,8
+    COMBOBOX        IDC_COMBO_INPUT_TYPE,56,35,150,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Chế độ gõ:",IDC_STATIC,15,57,38,8
+    CONTROL         "Tiếng Việt",IDC_RADIO_METHOD_VIETNAMESE,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,56,55,50,10
+    CONTROL         "Tiếng Anh",IDC_RADIO_METHOD_ENGLISH,"Button",BS_AUTORADIOBUTTON,112,55,46,10
+    LTEXT           "Phím chuyển:",IDC_STATIC,15,73,38,8
+    LTEXT           "Ctrl + Shift",IDC_STATIC_HOTKEY_SUMMARY,56,73,200,8
+    DEFPUSHBUTTON   "Đóng",IDBUTTON_OK,276,10,67,17
+    PUSHBUTTON      "Thoát",IDBUTTON_EXIT,276,31,67,17
+    CONTROL         "",IDC_TAB_CONTROL,"SysTabControl32",WS_CLIPSIBLINGS | WS_TABSTOP,7,95,336,200
+    PUSHBUTTON      "Mặc định",ID_BTN_DEFAULT,7,302,60,17
+    PUSHBUTTON      "Giới thiệu",IDC_BUTTON_ABOUT,71,302,54,17
+    PUSHBUTTON      "Hướng dẫn",IDC_BUTTON_HELP,129,302,54,17
+    CONTROL         "<a>github.com/BeSuaIT/vikey</a>",IDC_SYSLINK_VIKEY,
+                    "SysLink",WS_TABSTOP,238,305,105,10
 END
 
 IDD_DIALOG_MACRO DIALOGEX 0, 0, 415, 253
@@ -183,75 +182,100 @@ BEGIN
     PUSHBUTTON      "Đảo",IDC_BUTTON_CONVERT_SWITCH,124,134,36,14
 END
 
-IDD_DIALOG_TAB_GENERAL DIALOGEX 0, 0, 353, 137
+IDD_DIALOG_TAB_GENERAL DIALOGEX 0, 0, 324, 164
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD
-EXSTYLE WS_EX_TRANSPARENT
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    CONTROL         "Đặt dấu oà, uý (thay vì òa, úy)",IDC_CHECK_MODERN_ORTHORGRAPHY,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,12,126,10
-    CONTROL         "Sửa lỗi gợi ý (trình duyệt, Excel)",IDC_CHECK_FIX_RECOMMEND_BROWSER,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,31,128,10
-    CONTROL         "Kiểm tra chính tả",IDC_CHECK_SPELLING,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,151,12,104,10
+    GROUPBOX        "Tùy chọn khác",IDC_STATIC,4,4,316,94
+    CONTROL         "Kiểm tra chính tả",IDC_CHECK_SPELLING,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,18,140,10
     CONTROL         "Tự khôi phục phím với từ sai",IDC_CHECK_RESTORE_IF_WRONG_SPELLING,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,151,31,122,10
-    CONTROL         "Cho phép ""z w j f"" làm phụ âm đầu",IDC_CHECK_ALLOW_ZJWF,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,151,50,125,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,31,148,10
     CONTROL         "Tạm tắt chính tả bằng phím Ctrl",IDC_CHECK_TEMP_OFF_SPELLING,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,151,69,123,10
-    CONTROL         "Loại trừ ứng dụng thông minh",IDC_CHECK_SMART_SWITCH_KEY,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,69,111,10
-    CONTROL         "Viết Hoa chữ cái đầu câu",IDC_CHECK_CAPS_FIRST_CHAR,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,50,95,10
-    CONTROL         "Tự ghi nhớ bảng mã theo ứng dụng",IDC_CHECK_SMART_SWITCH_CODE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,88,130,10
-    CONTROL         "Cho phép gõ trong các ngôn ngữ khác",IDC_CHECK_OTHER_LANGUAGES,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,106,204,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,44,148,10
+    CONTROL         "Đặt dấu oà, uý (thay vì òa, úy)",IDC_CHECK_MODERN_ORTHORGRAPHY,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,57,148,10
+    CONTROL         "Cho phép ""z w j f"" làm phụ âm đầu",IDC_CHECK_ALLOW_ZJWF,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,70,148,10
+    CONTROL         "Viết hoa chữ cái đầu câu",IDC_CHECK_CAPS_FIRST_CHAR,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,83,140,10
     CONTROL         "Tạm tắt OpenKey bằng phím Alt",IDC_CHECK_TEMP_OFF_OPEN_KEY,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,151,88,123,10
-END
-
-IDD_DIALOG_TAB_MACRO DIALOGEX 0, 0, 299, 177
-STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD
-EXSTYLE WS_EX_TRANSPARENT
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
-BEGIN
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,18,148,10
+    CONTROL         "Sửa lỗi gợi ý (trình duyệt, Excel)",IDC_CHECK_FIX_RECOMMEND_BROWSER,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,31,148,10
+    CONTROL         "Cho phép gõ trong ngôn ngữ khác",IDC_CHECK_OTHER_LANGUAGES,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,44,148,10
+    CONTROL         "Loại trừ ứng dụng thông minh",IDC_CHECK_SMART_SWITCH_KEY,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,57,148,10
+    CONTROL         "Tự ghi nhớ bảng mã theo ứng dụng",IDC_CHECK_SMART_SWITCH_CODE,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,70,148,10
     CONTROL         "Gõ nhanh (cc=ch, gg=gi, nn=ng,...)",IDC_CHECK_QUICK_TELEX,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,133,12,136,10
-    CONTROL         "Cho phép gõ tắt",IDC_CHECK_USE_MACRO,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,12,99,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,83,148,10
+    GROUPBOX        "Gõ tắt và gõ nhanh",IDC_STATIC,4,102,316,58
+    CONTROL         "Cho phép gõ tắt",IDC_CHECK_USE_MACRO,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,115,140,10
     CONTROL         "Gõ tắt cả khi tắt gõ tiếng Việt",IDC_CHECK_USE_MACRO_IN_ENGLISH,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,31,116,10
-    PUSHBUTTON      "Bảng gõ tắt...",IDC_BUTTON_MACRO_TABLE,7,70,60,14
-    CONTROL         "Gõ tắt phụ âm đầu: f→ph, j→gi, w→qu",IDC_CHECK_QUICK_START_CONSONANT,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,133,31,147,10
-    CONTROL         "Gõ tắt phụ âm cuối: g→ng, h→nh, k→ch",IDC_CHECK_QUICK_END_CONSONANT,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,133,51,147,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,128,148,10
     CONTROL         "Tự động viết hoa theo phím tắt",IDC_CHECK_AUTO_CAPS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,51,121,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,141,148,10
+    CONTROL         "Gõ tắt phụ âm đầu: f→ph, j→gi, w→qu",IDC_CHECK_QUICK_START_CONSONANT,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,115,148,10
+    CONTROL         "Gõ tắt phụ âm cuối: g→ng, h→nh, k→ch",IDC_CHECK_QUICK_END_CONSONANT,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,128,148,10
+    PUSHBUTTON      "Bảng gõ tắt...",IDC_BUTTON_MACRO_TABLE,166,139,70,15
 END
 
-IDD_DIALOG_TAB_SYSTEM DIALOGEX 0, 0, 344, 177
+IDD_DIALOG_TAB_HOTKEY DIALOGEX 0, 0, 324, 164
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD
-EXSTYLE WS_EX_TRANSPARENT
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    CONTROL         "Bật bảng này khi khởi động",IDC_CHECK_SHOW_ON_STARTUP,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,50,122,10
-    CONTROL         "Biểu tượng hiện đại",IDC_CHECK_MODERN_ICON,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,69,103,10
+    GROUPBOX        "Chuyển chế độ gõ (Việt / Anh)",IDC_STATIC,4,4,316,58
+    CONTROL         "Ctrl",IDC_CHECK_SWITCH_KEY_CTRL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,20,26,10
+    CONTROL         "Shift",IDC_CHECK_SWITCH_KEY_SHIFT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,43,20,30,10
+    CONTROL         "Alt",IDC_CHECK_SWITCH_KEY_ALT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,76,20,26,10
+    CONTROL         "Win",IDC_CHECK_SWITCH_KEY_WIN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,105,20,28,10
+    LTEXT           "+",IDC_STATIC,137,20,8,8
+    EDITTEXT        IDC_SWITCH_KEY_KEY,147,17,50,13,ES_CENTER | ES_AUTOHSCROLL
+    CONTROL         "Kêu Beep",IDC_CHECK_SWITCH_KEY_BEEP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,228,20,58,10
+    LTEXT           "Bấm vào ô phím rồi nhấn phím muốn dùng. Backspace/Delete để bỏ phím.",IDC_STATIC,14,40,296,8
+    GROUPBOX        "Chuyển mã nhanh",IDC_STATIC,4,66,316,52
+    CONTROL         "Ctrl",IDC_CHECK_CONVERT_KEY_CTRL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,82,26,10
+    CONTROL         "Shift",IDC_CHECK_CONVERT_KEY_SHIFT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,43,82,30,10
+    CONTROL         "Alt",IDC_CHECK_CONVERT_KEY_ALT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,76,82,26,10
+    CONTROL         "Win",IDC_CHECK_CONVERT_KEY_WIN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,105,82,28,10
+    LTEXT           "+",IDC_STATIC,137,82,8,8
+    EDITTEXT        IDC_CONVERT_KEY_KEY,147,79,50,13,ES_CENTER | ES_AUTOHSCROLL
+    LTEXT           "Tổ hợp phím dùng để chuyển mã nhanh văn bản đang chọn.",IDC_STATIC,14,101,204,8
+    GROUPBOX        "Công cụ",IDC_STATIC,4,122,316,38
+    PUSHBUTTON      "Bảng gõ tắt...",IDC_BUTTON_MACRO_TABLE,14,136,74,15
+    PUSHBUTTON      "Công cụ chuyển mã...",IDC_BUTTON_CONVERT_TOOL,94,136,84,15
+    LTEXT           "Mở nhanh gõ tắt / chuyển mã.",IDC_STATIC,188,139,128,8
+END
+
+IDD_DIALOG_TAB_SYSTEM DIALOGEX 0, 0, 324, 164
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "Khởi động và hiển thị",IDC_STATIC,4,4,316,86
     CONTROL         "Khởi động cùng Windows",IDC_CHECK_RUN_WITH_WINDOWS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,89,119,10
-    CONTROL         "Chạy với quyền Admin",IDC_CHECK_RUN_AS_ADMIN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,151,31,119,10
-    CONTROL         "Kiểm tra bản mới lúc khởi động",IDC_CHECK_CHECK_UPDATE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,151,70,119,10
-    PUSHBUTTON      "Kiểm tra bản mới...",IDC_BUTTON_CHECK_UPDATE,151,88,75,14
-    CONTROL         "Tạo biểu tượng trên Desktop",IDC_CHECK_CHECK_CREATE_SHORTCUT,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,31,119,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,18,148,10
+    CONTROL         "Chạy với quyền Admin",IDC_CHECK_RUN_AS_ADMIN,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,32,148,10
+    CONTROL         "Hiện cửa sổ chính khi khởi động",IDC_CHECK_SHOW_ON_STARTUP,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,46,148,10
+    CONTROL         "Tạo biểu tượng ngoài Desktop",IDC_CHECK_CHECK_CREATE_SHORTCUT,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,60,148,10
+    CONTROL         "Dùng biểu tượng hiện đại (Windows 10)",IDC_CHECK_MODERN_ICON,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,18,148,10
     CONTROL         "Sửa lỗi trên Chromium (beta)",IDC_CHECK_FIX_CHROMIUM,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,151,12,119,10
-    CONTROL         "Dùng Clipboard để gửi phím",IDC_CHECK_USE_CLIPBOARD,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,151,50,119,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,32,148,10
     CONTROL         "Hỗ trợ ứng dụng Metro",IDC_CHECK_SUPPORT_METRO_APP,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,12,119,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,46,148,10
+    CONTROL         "Dùng Clipboard để gửi phím",IDC_CHECK_USE_CLIPBOARD,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,60,148,10
+    GROUPBOX        "Cập nhật",IDC_STATIC,4,96,316,42
+    CONTROL         "Kiểm tra bản mới khi khởi động",IDC_CHECK_CHECK_UPDATE,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,112,148,10
+    PUSHBUTTON      "Kiểm tra bản mới...",IDC_BUTTON_CHECK_UPDATE,166,107,84,16
+    LTEXT           "Cài đặt được lưu tự động ngay khi thay đổi.",IDC_STATIC,14,146,290,8
 END
 
 IDD_DIALOG_OLD DIALOGEX 0, 0, 316, 268
@@ -262,28 +286,6 @@ BEGIN
     DEFPUSHBUTTON   "OK",IDOK,200,247,50,14
     PUSHBUTTON      "Cancel",IDCANCEL,259,247,50,14
 END
-
-IDD_DIALOG_TAB_INFO DIALOGEX 0, 0, 287, 119
-STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD
-EXSTYLE WS_EX_TRANSPARENT
-FONT 8, "MS Shell Dlg", 400, 0, 0x1
-BEGIN
-    ICON            IDI_APP_ICON,IDC_STATIC,10,13,20,20
-    LTEXT           "OpenKey - Bộ gõ Tiếng Việt nguồn mở đa nền tảng",IDC_STATIC_APP_TITLE,39,9,206,8,SS_NOPREFIX
-    LTEXT           "Trang chủ",IDC_STATIC_APP_TITLE2,39,19,37,8,SS_NOPREFIX
-    CONTROL         "<a>https://open-key.org</a>",IDC_SYSLINK_HOME_PAGE,
-                    "SysLink",WS_TABSTOP,81,19,101,10
-    LTEXT           "Facebook",IDC_STATIC_APP_TITLE3,39,29,37,8,SS_NOPREFIX
-    CONTROL         "<a>https://www.facebook.com/OpenKeyVN</a>",IDC_SYSLINK_FANPAGE,
-                    "SysLink",WS_TABSTOP,81,29,184,10
-    LTEXT           "OpenKey cho Windows là phần mềm mã nguồn mở và được phát hành miễn phí. Bạn hoàn toàn có thể đóng góp ý kiến, yêu cầu tính năng mới qua email của tác giả hoặc trên github.",IDC_STATIC_APP_SUB_TITLE5,39,61,234,28
-    LTEXT           "Mai Vũ Tuyên © 2019 - ",IDC_STATIC_APP_SUB_TITLE6,39,94,78,8
-    CONTROL         "<a>maivutuyen.91@gmail.com</a>",IDC_SYSLINK_AUTHOR_EMAIL,
-                    "SysLink",WS_TABSTOP,117,94,101,10
-    LTEXT           "Phien ban",IDC_STATIC_APP_VERSION_INFO,39,50,227,8
-    PUSHBUTTON      "Mã nguồn...",IDC_BUTTON_GO_SOURCE_CODE,226,91,50,14
-END
-
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -304,9 +306,9 @@ BEGIN
     IDD_DIALOG_MAIN, DIALOG
     BEGIN
         LEFTMARGIN, 7
-        RIGHTMARGIN, 290
+        RIGHTMARGIN, 343
         TOPMARGIN, 7
-        BOTTOMMARGIN, 254
+        BOTTOMMARGIN, 325
     END
 
     IDD_DIALOG_MACRO, DIALOG
@@ -327,26 +329,26 @@ BEGIN
 
     IDD_DIALOG_TAB_GENERAL, DIALOG
     BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 346
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 130
+        LEFTMARGIN, 4
+        RIGHTMARGIN, 320
+        TOPMARGIN, 4
+        BOTTOMMARGIN, 160
     END
 
-    IDD_DIALOG_TAB_MACRO, DIALOG
+    IDD_DIALOG_TAB_HOTKEY, DIALOG
     BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 292
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 170
+        LEFTMARGIN, 4
+        RIGHTMARGIN, 320
+        TOPMARGIN, 4
+        BOTTOMMARGIN, 160
     END
 
     IDD_DIALOG_TAB_SYSTEM, DIALOG
     BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 337
-        TOPMARGIN, 7
-        BOTTOMMARGIN, 170
+        LEFTMARGIN, 4
+        RIGHTMARGIN, 320
+        TOPMARGIN, 4
+        BOTTOMMARGIN, 160
     END
 
     IDD_DIALOG_OLD, DIALOG
@@ -355,14 +357,6 @@ BEGIN
         RIGHTMARGIN, 309
         TOPMARGIN, 7
         BOTTOMMARGIN, 261
-    END
-
-    IDD_DIALOG_TAB_INFO, DIALOG
-    BEGIN
-        LEFTMARGIN, 7
-        RIGHTMARGIN, 280
-        TOPMARGIN, 9
-        BOTTOMMARGIN, 112
     END
 END
 #endif    // APSTUDIO_INVOKED
@@ -450,7 +444,7 @@ BEGIN
     IDS_TRAY_TITLE_2        "Bấm vào đây để tắt gõ Tiếng Việt"
     IDS_STRING_CONVERT_COMPLETED 
                             "Chuyển mã thành công!\nKết quả đã được lưu trong Clipboard!"
-    IDS_MAIN_DIALOG_TITLE   "OpenKey %s - Bộ gõ Tiếng Việt"
+    IDS_MAIN_DIALOG_TITLE   "ViKey %s - Bộ gõ Tiếng Việt"
     IDS_STRING_MODERN_ORTHORGRAPHY "Bor d"
     IDC_OPENKEY             "OPENKEY"
     IDS_STRING_MORDEN_ORTHORGRAPHY 

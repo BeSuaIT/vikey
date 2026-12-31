@@ -58,10 +58,9 @@
 #define IDI_ICON5                       143
 #define IDI_ICON_START_CONVERT          143
 #define IDD_DIALOG_TAB_GENERAL          145
-#define IDD_DIALOG_TAB_MACRO            146
+#define IDD_DIALOG_TAB_HOTKEY           146
 #define IDD_DIALOG_TAB_SYSTEM           147
 #define IDD_DIALOG_OLD                  148
-#define IDD_DIALOG_TAB_INFO             149
 #define IDS_STRING_OTHER_LANGUAGES		150
 #define IDC_COMBO1                      1000
 #define IDC_COMBO_INPUT_TYPE            1000
@@ -182,6 +181,16 @@
 #define IDS_STRING_START_CONSONANT      1066
 #define IDS_STRING_END_CONSONANT        1067
 #define IDC_CHECK_OTHER_LANGUAGES       1068
+#define IDC_BUTTON_HELP                 1069
+#define IDC_BUTTON_ABOUT                1070
+#define IDC_STATIC_HOTKEY_SUMMARY       1071
+#define IDC_CHECK_CONVERT_KEY_CTRL      1072
+#define IDC_CHECK_CONVERT_KEY_ALT       1073
+#define IDC_CHECK_CONVERT_KEY_WIN       1074
+#define IDC_CHECK_CONVERT_KEY_SHIFT     1075
+#define IDC_CONVERT_KEY_KEY             1076
+#define IDC_SYSLINK_VIKEY               1077
+#define IDC_BUTTON_CONVERT_TOOL         1078
 #define IDC_STATIC                      -1
 
 // Next default values for new objects
@@ -191,7 +200,7 @@
 #define _APS_NO_MFC                     1
 #define _APS_NEXT_RESOURCE_VALUE        149
 #define _APS_NEXT_COMMAND_VALUE         32771
-#define _APS_NEXT_CONTROL_VALUE         1052
+#define _APS_NEXT_CONTROL_VALUE         1079
 #define _APS_NEXT_SYMED_VALUE           110
 #endif
 #endif
