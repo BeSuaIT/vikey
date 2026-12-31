@@ -1,4 +1,29 @@
-# OpenKey Change Log
+# ViKey Change Log (kế thừa OpenKey)
+
+## ViKey 2.1.0 (31/12/2026)
+
+### Có gì mới
+- Đổi tên dự án thành **ViKey** (fork cá nhân từ OpenKey, giấy phép GPLv3).
+- Bộ test tự động: `tests/engine_sim` (91 test), `tests/startup_cmd_test`, `tests/key_rules_test`; CI `.github/workflows/engine-tests.yml`.
+- Tài liệu: README, RELEASES, CHANGELOG.
+
+### Cải thiện
+- Engine: theo dõi phím nào thuộc ký tự nào để Backspace + khôi phục từ sai hoạt động đúng.
+- Engine: giữ vị trí dấu khi gõ lặp nguyên âm (`đùuu`, `màyy`, `gìii`).
+- Engine: VNI số 7/8 không áp dụng được thì lưu như ký tự thường.
+- Windows: Caps Lock chỉ áp dụng cho chữ cái; phím không phải văn bản (F1–F12, media, numpad…) chỉ kết thúc từ hiện tại.
+- Windows: đồng bộ modifier với trạng thái bàn phím thật để phím tắt không bị "kẹt" sau Win+L / UAC / cửa sổ Admin.
+- Windows: đăng ký khởi động cùng Windows quote đường dẫn có dấu cách, hỗ trợ Unicode, không nháy cửa sổ console, không tạo entry trùng.
+
+### Sửa lỗi
+- Sửa ánh xạ VK cho `` ` ~ \ | ' " `` trong `engine/platforms/win32.h` (lỗi restore đổi ký tự).
+- Sửa lỗi Backspace rồi khôi phục từ sai hồi sinh phím của ký tự đã xoá.
+- Sửa lỗi dấu thanh nhảy sai khi gõ lặp nguyên âm (`đuùu` → `đùuu`, `maỳy` → `màyy`, `giìi` → `gìii`).
+- Sửa lỗi VNI gõ số sau chữ bị nhảy chữ (`đoơt` → `đot87`).
+- Sửa lỗi Caps Lock làm hỏng từ tiếp theo và Caps Lock + Shift làm mất dấu tiếng Việt.
+- Sửa lỗi đọc `vRunAsAdmin` sau khi đăng ký khởi động trong `OpenKeyInit()`.
+
+## OpenKey Change Log (bản gốc)
 
 ##### OpenKey for Linux: (in development)
 
