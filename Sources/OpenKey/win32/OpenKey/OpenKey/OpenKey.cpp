@@ -13,17 +13,10 @@ redistribute your new version, it MUST be open source.
 -----------------------------------------------------------*/
 #include "stdafx.h"
 #include "AppDelegate.h"
+#include "OpenKeyKeyRules.h" // MASK_*, isUpperCaseKey(), engineCapsStatus(), isNonTextKey()
 
 #pragma comment(lib, "imm32")
 #define IMC_GETOPENSTATUS 0x0005
-
-#define MASK_SHIFT				0x01
-#define MASK_CONTROL			0x02
-#define MASK_ALT				0x04
-#define MASK_CAPITAL			0x08
-#define MASK_NUMLOCK			0x10
-#define MASK_WIN				0x20
-#define MASK_SCROLL				0x40
 
 #define OTHER_CONTROL_KEY (_flag & MASK_ALT) || (_flag & MASK_CONTROL)
 #define DYNA_DATA(macro, pos) (macro ? pData->macroData[pos] : pData->charData[pos])
@@ -67,6 +60,23 @@ static bool _hasJustUsedHotKey = false;
 static INPUT backspaceEvent[2];
 static INPUT keyEvent[2];
 
+// Re-read the modifier keys from the real keyboard state. Key-up events can be
+// lost (Win+L, Ctrl+Alt+Del, UAC prompt, elevated windows), which left Ctrl/Alt
+// stuck in _flag and made every hotkey (switch language, quick convert, ...)
+// fail until OpenKey was restarted.
+static void syncModifierState() {
+	// Only clear modifiers that are really released. Newly pressed modifiers are
+	// still applied explicitly by SetModifierMask() below, so this can never add
+	// a bit for a synthetic key (e.g. the Shift used to send Shift+Insert).
+	if (!(GetAsyncKeyState(VK_LSHIFT) & 0x8000) && !(GetAsyncKeyState(VK_RSHIFT) & 0x8000)) _flag &= ~MASK_SHIFT;
+	if (!(GetAsyncKeyState(VK_LCONTROL) & 0x8000) && !(GetAsyncKeyState(VK_RCONTROL) & 0x8000)) _flag &= ~MASK_CONTROL;
+	if (!(GetAsyncKeyState(VK_LMENU) & 0x8000) && !(GetAsyncKeyState(VK_RMENU) & 0x8000)) _flag &= ~MASK_ALT;
+	if (!(GetAsyncKeyState(VK_LWIN) & 0x8000) && !(GetAsyncKeyState(VK_RWIN) & 0x8000)) _flag &= ~MASK_WIN;
+	if (GetKeyState(VK_CAPITAL) & 1) _flag |= MASK_CAPITAL; else _flag &= ~MASK_CAPITAL;
+	if (GetKeyState(VK_NUMLOCK) & 1) _flag |= MASK_NUMLOCK; else _flag &= ~MASK_NUMLOCK;
+	if (GetKeyState(VK_SCROLL) & 1) _flag |= MASK_SCROLL; else _flag &= ~MASK_SCROLL;
+}
+
 LRESULT CALLBACK keyboardHookProcess(int nCode, WPARAM wParam, LPARAM lParam);
 LRESULT CALLBACK mouseHookProcess(int nCode, WPARAM wParam, LPARAM lParam);
 VOID CALLBACK winEventProcCallback(HWINEVENTHOOK hWinEventHook, DWORD dwEvent, HWND hwnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime);
@@ -95,7 +105,6 @@ void OpenKeyInit() {
 	APP_GET_DATA(vUseGrayIcon, 0);
 	APP_GET_DATA(vShowOnStartUp, 1);
 	APP_GET_DATA(vRunWithWindows, 1);
-	OpenKeyHelper::registerRunOnStartup(vRunWithWindows);
 	APP_GET_DATA(vUseSmartSwitchKey, 1);
 	APP_GET_DATA(vUpperCaseFirstChar, 0);
 	APP_GET_DATA(vAllowConsonantZFWJ, 0);
@@ -110,6 +119,10 @@ void OpenKeyInit() {
 	APP_GET_DATA(vOtherLanguage, 1);
 	APP_GET_DATA(vTempOffOpenKey, 0);
 	APP_GET_DATA(vFixChromiumBrowser, 0);
+
+	// Register the startup entry only after vRunAsAdmin has been loaded: the
+	// admin mode uses a scheduled task, the normal mode uses the Run key.
+	OpenKeyHelper::registerRunOnStartup(vRunWithWindows);
 
 	//init convert tool
 	APP_GET_DATA(convertToolDontAlertWhenCompleted, 0);
@@ -359,7 +372,7 @@ static void SendNewCharString(const bool& dataFromMacro = false) {
 	if (pData->code == vRestore || pData->code == vRestoreAndStartNewSession) { //if is restore
 		if (keyCodeToCharacter(_keycode) != 0) {
 			_newCharSize++;
-			_newCharString[_j++] = keyCodeToCharacter(_keycode | ((_flag & MASK_SHIFT) || (_flag & MASK_CAPITAL) ? CAPS_MASK : 0));
+			_newCharString[_j++] = keyCodeToCharacter(_keycode | (isUpperCaseKey(_keycode, _flag) ? CAPS_MASK : 0));
 		} else {
 			_willSendControlKey = true;
 		}
@@ -504,6 +517,10 @@ LRESULT CALLBACK keyboardHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 		return CallNextHookEx(hKeyboardHook, nCode, wParam, lParam);
 	}
 	
+	// Re-read the real modifier state first: key-up events can be missed when the
+	// screen is locked, UAC is shown or an elevated window has focus.
+	syncModifierState();
+
 	//check modifier key
 	if (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN) {
 		//LOG(L"Key down: %d\n", keyboardData->vkCode);
@@ -512,9 +529,24 @@ LRESULT CALLBACK keyboardHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 		//LOG(L"Key up: %d\n", keyboardData->vkCode);
 		UnsetModifierMask((Uint16)keyboardData->vkCode);
 	}
+
+	// Caps Lock only toggles a modifier: never send it to the engine (it is not a
+	// character and does not move the caret, so the current word can continue) and
+	// never treat it as a hotkey key.
+	if (keyboardData->vkCode == VK_CAPITAL) {
+		_keycode = 0;
+		_isFlagKey = false;
+		return CallNextHookEx(hKeyboardHook, nCode, wParam, lParam);
+	}
+
 	if (!_isFlagKey && wParam != WM_KEYUP && wParam != WM_SYSKEYUP)
 		_keycode = (Uint16)keyboardData->vkCode;
 
+	// A modifier recorded in _lastFlag but no longer held (its key-up was lost)
+	// must not be matched against hotkeys.
+	if (!_isFlagKey)
+		_lastFlag &= _flag | ~(MASK_SHIFT | MASK_CONTROL | MASK_ALT | MASK_WIN);
+	
 	//switch language shortcut; convert hotkey
 	if ((wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN) && !_isFlagKey && _keycode != 0) {
 		if (GET_SWITCH_KEY(vSwitchKeyStatus) != _keycode && GET_SWITCH_KEY(convertToolHotKey) != _keycode) {
@@ -561,12 +593,20 @@ LRESULT CALLBACK keyboardHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 		return CallNextHookEx(hKeyboardHook, nCode, wParam, lParam);
 	}
 
+	// Function keys, media keys, numpad keys... are not text input: end the
+	// current word instead of feeding their virtual key code to the engine.
+	if (isNonTextKey(_keycode)) {
+		if (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN)
+			startNewSession();
+		return CallNextHookEx(hKeyboardHook, nCode, wParam, lParam);
+	}
+
 	//if is in english mode
 	if (vLanguage == 0) {
 		if (vUseMacro && vUseMacroInEnglishMode && (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN)) {
 			vEnglishMode(((wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN) ? vKeyEventState::KeyDown : vKeyEventState::MouseDown),
 				_keycode,
-				(_flag & MASK_SHIFT) || (_flag & MASK_CAPITAL),
+				isUpperCaseKey(_keycode, _flag),
 				OTHER_CONTROL_KEY);
 
 			if (pData->code == vReplaceMaro) { //handle macro in english mode
@@ -583,7 +623,7 @@ LRESULT CALLBACK keyboardHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 		vKeyHandleEvent(vKeyEvent::Keyboard,
 						vKeyEventState::KeyDown,
 						_keycode,
-						(_flag & MASK_SHIFT && _flag & MASK_CAPITAL) ? 0 : (_flag & MASK_SHIFT ? 1 : (_flag & MASK_CAPITAL ? 2 : 0)),
+						engineCapsStatus(_keycode, _flag),
 						OTHER_CONTROL_KEY);
 		if (pData->code == vDoNothing) { //do nothing
 			if (IS_DOUBLE_CODE(vCodeTable)) { //VNI
@@ -633,7 +673,7 @@ LRESULT CALLBACK keyboardHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 					}
 				}
 				if (pData->code == vRestore || pData->code == vRestoreAndStartNewSession) {
-					SendKeyCode(_keycode | ((_flag & MASK_CAPITAL) || (_flag & MASK_SHIFT) ? CAPS_MASK : 0));
+					SendKeyCode(_keycode | (isUpperCaseKey(_keycode, _flag) ? CAPS_MASK : 0));
 				}
 				if (pData->code == vRestoreAndStartNewSession) {
 					startNewSession();

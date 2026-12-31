@@ -8,3 +8,13 @@
 /Sources/OpenKey/win32/OpenKey/OpenKey/x64/Debug
 /Sources/OpenKey/win32/OpenKey/OpenKey/x64/Release
 /Sources/OpenKey/win32/OpenKey/OpenKeyUpdate/x64/Release
+
+# Release build outputs (x86)
+/Sources/OpenKey/win32/OpenKey/Release
+/Sources/OpenKey/win32/OpenKey/OpenKey/Release
+/Sources/OpenKey/win32/OpenKey/OpenKeyUpdate/Release
+
+# Local test binaries
+/tests/engine_sim/build/
+/tests/startup_cmd_test/build/
+/tests/key_rules_test/build/

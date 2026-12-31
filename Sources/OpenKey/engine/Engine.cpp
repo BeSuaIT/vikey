@@ -92,6 +92,51 @@ vector<Uint32> _typingStatesData;
 static Uint32 KeyStates[MAX_BUFF];
 static Byte _stateIndex = 0;
 
+/**
+ * _keyOwner[k] is the index of the TypingWord character that the raw keystroke
+ * KeyStates[k] produced or last modified. Example: "dduwowcj" gives
+ *   d(0) d(0) u(1) w(1) o(2) w(2) c(3) j(2)
+ * so a single character may own several keystrokes and a keystroke that
+ * changes a character in the middle of the word (a tone mark) stays with that
+ * character. When Backspace removes a character, every keystroke owned by it
+ * is removed from KeyStates as well, so "restore if invalid word" never brings
+ * back keys of characters the user already deleted.
+ */
+static Uint8 _keyOwner[MAX_BUFF];
+static bool _hasPendingKey = false; // insertState() was called for the current key
+
+/* Remove every saved keystroke owned by character charIndex (Backspace) and
+ * shift the owners of the following characters down by one. The remaining
+ * keystrokes keep their original typing order. */
+static void removeKeysOfChar(const int& charIndex) {
+    int out = 0;
+    for (int in = 0; in < _stateIndex; in++) {
+        if (_keyOwner[in] == charIndex)
+            continue;
+        KeyStates[out] = KeyStates[in];
+        if (_keyOwner[in] != 0xFF && _keyOwner[in] > charIndex)
+            _keyOwner[out] = (Uint8)(_keyOwner[in] - 1);
+        else
+            _keyOwner[out] = _keyOwner[in];
+        out++;
+    }
+    _stateIndex = (Byte)out;
+}
+
+/* Attribute the keystroke currently being processed (the last one pushed by
+ * insertState) to the character at charIndex. */
+static void assignCurrentKeyTo(const int& charIndex) {
+    if (_hasPendingKey && _stateIndex > 0 && charIndex >= 0 && charIndex < MAX_BUFF)
+        _keyOwner[_stateIndex - 1] = (Uint8)charIndex;
+}
+
+/* After TypingWord has been replaced by the raw keystrokes (restore), every
+ * character owns exactly the keystroke at the same position. */
+static void resetKeyOwners() {
+    for (int i = 0; i < _stateIndex && i < MAX_BUFF; i++)
+        _keyOwner[i] = (Uint8)i;
+}
+
 static bool tempDisableKey = false;
 static int capsElem;
 static int key;
@@ -135,6 +180,7 @@ string wideStringToUtf8(const wstring& str) {
 void* vKeyInit() {
     _index = 0;
     _stateIndex = 0;
+    _hasPendingKey = false;
     _useSpellCheckingBefore = vCheckSpelling;
     _typingStatesData.clear();
     _typingStates.clear();
@@ -353,10 +399,14 @@ void insertKey(const Uint16& keyCode, const bool& isCaps, const bool& isCheckSpe
         for (iii = 0; iii < MAX_BUFF - 1; iii++) {
             TypingWord[iii] = TypingWord[iii + 1];
         }
+        //the first character is gone: forget its keystrokes, renumber the rest
+        removeKeysOfChar(0);
         setKeyData(_index-1, keyCode, isCaps);
     } else {
         setKeyData(_index++, keyCode, isCaps);
     }
+    //this keystroke produced the new character
+    assignCurrentKeyTo(_index - 1);
     
     if (vCheckSpelling && isCheckSpelling)
         checkSpelling();
@@ -371,11 +421,18 @@ void insertState(const Uint16& keyCode, const bool& isCaps) {
         //left shift
         for (iii = 0; iii < MAX_BUFF - 1; iii++) {
             KeyStates[iii] = KeyStates[iii + 1];
+            _keyOwner[iii] = _keyOwner[iii + 1];
         }
         KeyStates[_stateIndex-1] = keyCode | (isCaps ? CAPS_MASK : 0);
+        _keyOwner[_stateIndex-1] = 0xFF; //unassigned yet
+        //note: when the word overflows, insertKey() removes the keystrokes of
+        //the dropped character and renumbers the remaining owners.
     } else {
-        KeyStates[_stateIndex++] = keyCode | (isCaps ? CAPS_MASK : 0);
+        KeyStates[_stateIndex] = keyCode | (isCaps ? CAPS_MASK : 0);
+        _keyOwner[_stateIndex] = 0xFF; //unassigned yet
+        _stateIndex++;
     }
+    _hasPendingKey = true;
 }
 
 void saveWord() {
@@ -440,8 +497,12 @@ void restoreLastTypingState() {
             if (_typingStatesData[0] == KEY_SPACE) {
                 _spaceCount = (int)_typingStatesData.size();
                 _index = 0;
+                _stateIndex = 0;
+                _hasPendingKey = false;
             } else if (std::find(_charKeyCode.begin(), _charKeyCode.end(), (Uint16)_typingStatesData[0]) != _charKeyCode.end()) {
                 _index = 0;
+                _stateIndex = 0;
+                _hasPendingKey = false;
                 _specialChar = _typingStatesData;
                 checkSpelling();
             } else {
@@ -449,6 +510,14 @@ void restoreLastTypingState() {
                     TypingWord[i] = _typingStatesData[i];
                 }
                 _index = (Byte)_typingStatesData.size();
+                //the restored word is the new baseline for "restore if invalid word":
+                //each character acts as one already-typed key that outputs itself.
+                for (i = 0; i < _index && i < MAX_BUFF; i++) {
+                    KeyStates[i] = GET(TypingWord[i]);
+                    _keyOwner[i] = (Uint8)i;
+                }
+                _stateIndex = _index;
+                _hasPendingKey = false;
             }
         }
     }
@@ -460,6 +529,7 @@ void startNewSession() {
     hNCC = 0;
     tempDisableKey = false;
     _stateIndex = 0;
+    _hasPendingKey = false;
     _hasHandledMacro = false;
     _hasHandleQuickConsonant = false;
     _longWordHelper.clear();
@@ -592,6 +662,7 @@ void removeMark() {
             if (TypingWord[i] & MARK_MASK) {
                 TypingWord[i] &= ~MARK_MASK;
                 isChanged = true;
+                assignCurrentKeyTo(i); //this key removed the mark of character i
             }
         }
     }
@@ -760,6 +831,23 @@ void insertMark(const Uint32& markMask, const bool& canModifyFlag) {
     findAndCalculateVowel();
     VWSM = 0;
     
+    //Trailing vowels repeating the previous one are not a Vietnamese vowel group
+    //("đùuu", "màyy", "gìii"): ignore them when looking for the mark position, so
+    //that the mark stays where the user put it instead of jumping to the middle.
+    //"oo" (xoong, boong) keeps its own rule below.
+    while (vowelCount > 1 &&
+           (TypingWord[VEI] & (CHAR_MASK | TONE_MASK | TONEW_MASK)) == (TypingWord[VEI - 1] & (CHAR_MASK | TONE_MASK | TONEW_MASK)) &&
+           !(vowelCount == 2 && CHR(VSI) == KEY_O)) {
+        VEI--;
+        vowelCount--;
+    }
+    //"gìi", "gìii": the extra "i" repeats the "i" of "gi", keep the mark on the "gi" vowel
+    if (vowelCount == 1 && VSI >= 2 && CHR(VSI) == KEY_I && CHR(VSI - 2) == KEY_G &&
+        (TypingWord[VSI] & (CHAR_MASK | TONE_MASK | TONEW_MASK)) == (TypingWord[VSI - 1] & (CHAR_MASK | TONE_MASK | TONEW_MASK))) {
+        VSI--;
+        VEI = VSI;
+    }
+    
     //detect mark position
     if (vowelCount == 1) {
         VWSM = VEI;
@@ -772,6 +860,12 @@ void insertMark(const Uint32& markMask, const bool& canModifyFlag) {
         if (TypingWord[VEI] & TONE_MASK || TypingWord[VEI] & TONEW_MASK)
             vowelWillSetMark = VEI;
     }
+    
+    //this keystroke changed the mark of the character at VWSM. Only when it was
+    //typed by the user: checkGrammar() re-applies the mark with canModifyFlag=false
+    //while the real current keystroke belongs to another character.
+    if (canModifyFlag)
+        assignCurrentKeyTo(VWSM);
     
     //send data
     kk = _index - 1 - VSI;
@@ -811,6 +905,7 @@ void insertD(const Uint16& data, const bool& isCaps) {
     for (ii = _index - 1; ii >= 0; ii--) {
         hBPC++;
         if (CHR(ii) == KEY_D) { //reverse unicode char
+            assignCurrentKeyTo(ii); //this key turned d into đ (or restored it)
             if (TypingWord[ii] & TONE_MASK) {
                 //restore and disable temporary
                 hCode = vRestore;
@@ -844,6 +939,7 @@ void insertAOE(const Uint16& data, const bool& isCaps) {
     for (ii = _index - 1; ii >= 0; ii--) {
         hBPC++;
         if (CHR(ii) == data) { //reverse unicode char
+            assignCurrentKeyTo(ii); //this key changed the shape of character ii
             if (TypingWord[ii] & TONE_MASK) {
                 //restore and disable temporary
                 hCode = vRestore;
@@ -898,25 +994,36 @@ void insertW(const Uint16& data, const bool& isCaps) {
             hCode = vWillProcess;
             
             if ((CHR(VSI) == KEY_U && CHR(VSI+1) == KEY_O)) {
+                const bool uAlreadyHorned = (TypingWord[VSI] & TONEW_MASK) != 0;
                 if (VSI - 2 >= 0 && TypingWord[VSI - 2] == KEY_T && TypingWord[VSI - 1] == KEY_H) {
                     TypingWord[VSI+1] |= TONEW_MASK;
                     if (VSI + 2 < _index && CHR(VSI+2) == KEY_N) {
                         TypingWord[VSI] |= TONEW_MASK;
+                        assignCurrentKeyTo(VSI);
+                    } else {
+                        assignCurrentKeyTo(VSI + 1);
                     }
                 } else if (VSI - 1 >= 0 && TypingWord[VSI - 1] == KEY_Q) {
                     TypingWord[VSI+1] |= TONEW_MASK;
+                    assignCurrentKeyTo(VSI + 1);
                 } else {
                     TypingWord[VSI] |= TONEW_MASK;
                     TypingWord[VSI+1] |= TONEW_MASK;
+                    //the key belongs to the vowel(s) it actually changed: "uow" gives
+                    //the "w" to "ư" (first vowel changed), while in "uwow" it already
+                    //belongs to "ơ", so deleting "ơ" does not lose or duplicate it.
+                    assignCurrentKeyTo(uAlreadyHorned ? VSI + 1 : VSI);
                 }
             } else if ((CHR(VSI) == KEY_U && CHR(VSI+1) == KEY_A) ||
                        (CHR(VSI) == KEY_U && CHR(VSI+1) == KEY_I) ||
                        (CHR(VSI) == KEY_U && CHR(VSI+1) == KEY_U) ||
                        (CHR(VSI) == KEY_O && CHR(VSI+1) == KEY_I)) {
                 TypingWord[VSI] |= TONEW_MASK;
+                assignCurrentKeyTo(VSI);
             } else if ((CHR(VSI) == KEY_I && CHR(VSI+1) == KEY_O) ||
                        (CHR(VSI) == KEY_O && CHR(VSI+1) == KEY_A)) {
                 TypingWord[VSI+1] |= TONEW_MASK;
+                assignCurrentKeyTo(VSI + 1);
             } else {
                 //don't do anything
                 tempDisableKey = true;
@@ -943,6 +1050,7 @@ void insertW(const Uint16& data, const bool& isCaps) {
             case KEY_A:
             case KEY_U:
             case KEY_O:
+                assignCurrentKeyTo(ii); //this key changed the shape/mark of character ii
                 if (TypingWord[ii] & TONEW_MASK) {
                     //restore and disable temporary
                     if (TypingWord[ii] & STANDALONE_MASK) {
@@ -990,6 +1098,7 @@ void reverseLastStandaloneChar(const Uint32& keyCode, const bool& isCaps) {
     hExt = 4;
     TypingWord[_index - 1] = (keyCode | TONEW_MASK | STANDALONE_MASK | (isCaps ? CAPS_MASK : 0));
     hData[0] = GET(TypingWord[_index - 1]);
+    assignCurrentKeyTo(_index - 1); //this key created the standalone character
 }
 
 void checkForStandaloneChar(const Uint16& data, const bool& isCaps, const Uint32& keyWillReverse) {
@@ -999,6 +1108,7 @@ void checkForStandaloneChar(const Uint16& data, const bool& isCaps, const Uint32
         hNCC = 1;
         TypingWord[_index - 1] = data | (isCaps ? CAPS_MASK : 0);
         hData[0] = GET(TypingWord[_index - 1]);
+        assignCurrentKeyTo(_index - 1); //this key replaced the standalone character
         return;
     }
     
@@ -1174,8 +1284,13 @@ void handleMainKey(const Uint16& data, const bool& isCaps) {
                             break;
                         }
                     }
-                    if ((data == KEY_7 && CHR(VEI) == KEY_A && (VEI-1>=0 ? CHR(VEI-1) != KEY_U : true)) || (data == KEY_8 && (CHR(VEI) == KEY_O || CHR(VEI) == KEY_U)))
+                    if ((data == KEY_7 && CHR(VEI) == KEY_A && (VEI-1>=0 ? CHR(VEI-1) != KEY_U : true)) || (data == KEY_8 && (CHR(VEI) == KEY_O || CHR(VEI) == KEY_U))) {
+                        //this digit cannot be applied here ("o8", "a7"): it must be typed as a
+                        //normal character, otherwise the engine state and the text on screen
+                        //diverge and the next key deletes the wrong characters.
+                        isChanged = false;
                         break;
+                    }
                 }
                 insertW(keyForAEO, isCaps);
             }
@@ -1214,6 +1329,7 @@ bool checkRestoreIfWrongSpelling(const int& handleCode) {
                 hData[_stateIndex - 1 - i] = TypingWord[i];
             }
             _index = _stateIndex;
+            resetKeyOwners();
             return true;
         }
     }
@@ -1318,6 +1434,7 @@ void vKeyHandleEvent(const vKeyEvent& event,
                      const bool& otherControlKey) {
     _isCaps = (capsStatus == 1 || //shift
                capsStatus == 2); //caps lock
+    _hasPendingKey = false;
     if ((IS_NUMBER_KEY(data) && capsStatus == 1)
         || otherControlKey || isWordBreak(event, state, data) || (_index == 0 && IS_NUMBER_KEY(data))) {
         hCode = vDoNothing;
@@ -1431,19 +1548,27 @@ void vKeyHandleEvent(const vKeyEvent& event,
                 restoreLastTypingState();
             }
         } else {
-            if (_stateIndex > 0) {
-                _stateIndex--;
-            }
             if (_index > 0){
-                _index--;
                 if (_longWordHelper.size() > 0) {
+                    //the oldest character comes back from the long-word buffer:
+                    //every remaining character moves one slot to the right, and
+                    //so does the ownership of its keystrokes.
+                    for (i = 0; i < _stateIndex; i++) {
+                        if (_keyOwner[i] != 0xFF && _keyOwner[i] + 1 < MAX_BUFF)
+                            _keyOwner[i]++;
+                    }
                     //right shift
                     for (i = MAX_BUFF - 1; i > 0; i--) {
                         TypingWord[i] = TypingWord[i-1];
                     }
                     TypingWord[0] = _longWordHelper.back();
                     _longWordHelper.pop_back();
-                    _index++;
+                    //_index stays the same: one character removed, one restored
+                } else {
+                    //forget the keystrokes owned by the deleted character (several keys
+                    //may have produced it: "ư" = u + w, "ợ" = o + w + j, ...)
+                    removeKeysOfChar(_index - 1);
+                    _index--;
                 }
                 if (vCheckSpelling)
                     checkSpelling();
@@ -1510,9 +1635,16 @@ void vKeyHandleEvent(const vKeyEvent& event,
         }
         
         if (hCode == vRestore) {
+            //the key could not be applied as a modifier, so it is typed as a normal
+            //character. Its keystroke stays in KeyStates and is now owned by that
+            //character (insertKey attributes it), so do NOT decrement _stateIndex.
             insertKey(data, _isCaps);
-            _stateIndex--;
         }
+        
+        //safety net: a keystroke that modified the word without producing a new
+        //character and without being attributed explicitly belongs to the last one.
+        if (_hasPendingKey && _stateIndex > 0 && _keyOwner[_stateIndex - 1] == 0xFF && _index > 0)
+            assignCurrentKeyTo(_index - 1);
         
         //insert or replace key for macro feature
         if (vUseMacro) {

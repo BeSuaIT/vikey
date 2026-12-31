@@ -1,0 +1,30 @@
+name: Engine tests
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine-tests:
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Build and run engine simulator
+      shell: cmd
+      run: tests\engine_sim\run.bat
+
+    - name: Build and run startup registration tests
+      shell: cmd
+      run: tests\startup_cmd_test\run.bat
+
+    - name: Build and run key rules tests
+      shell: cmd
+      run: tests\key_rules_test\run.bat

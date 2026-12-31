@@ -91,24 +91,65 @@ BYTE * OpenKeyHelper::getRegBinary(LPCTSTR key, DWORD& outSize) {
 	return _regData;
 }
 
-void OpenKeyHelper::registerRunOnStartup(const int& val) {
-	if (val) {
-		if (vRunAsAdmin) {
-			string path = wideStringToUtf8(getFullPath());
-			char buff[MAX_PATH];
-			sprintf_s(buff, "schtasks /create /sc onlogon /tn OpenKey /rl highest /tr \"%s\" /f", path.c_str());
-			WinExec(buff, SW_HIDE);
-		} else {
-			RegOpenKeyEx(HKEY_CURRENT_USER, _runOnStartupKeyPath, NULL, KEY_ALL_ACCESS, &hKey);
-			wstring path = getFullPath();
-			RegSetValueEx(hKey, _T("OpenKey"), 0, REG_SZ, (byte*)path.c_str(), ((DWORD)path.size() + 1) * sizeof(TCHAR));
-			RegCloseKey(hKey);
-		}
-	} else {
-		RegOpenKeyEx(HKEY_CURRENT_USER, _runOnStartupKeyPath, NULL, KEY_ALL_ACCESS, &hKey);
+// Run a command line without opening a console window and wait (bounded) for it
+// to finish, so consecutive register/unregister calls keep their order.
+static void runHiddenCommand(const wstring& commandLine, const bool& wait = true) {
+	STARTUPINFOW si;
+	ZeroMemory(&si, sizeof(si));
+	si.cb = sizeof(si);
+	si.dwFlags = STARTF_USESHOWWINDOW;
+	si.wShowWindow = SW_HIDE;
+	PROCESS_INFORMATION pi;
+	ZeroMemory(&pi, sizeof(pi));
+	wstring cmd = commandLine; //CreateProcessW may modify the buffer
+	if (CreateProcessW(NULL, &cmd[0], NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) {
+		if (wait)
+			WaitForSingleObject(pi.hProcess, 5000);
+		CloseHandle(pi.hThread);
+		CloseHandle(pi.hProcess);
+	}
+}
+
+// Value written to HKCU\...\CurrentVersion\Run. The path is quoted because the
+// Run value is parsed as a command line: an unquoted path containing spaces
+// ("C:\Program Files\OpenKey\OpenKey64.exe") was cut at the first space.
+wstring OpenKeyHelper::buildRunOnStartupValue(const wstring& path) {
+	return L"\"" + path + L"\"";
+}
+
+// Command line for the elevated logon task. /tr needs the quoted path with the
+// inner quotes escaped: /tr "\"C:\Program Files\OpenKey\OpenKey64.exe\""
+wstring OpenKeyHelper::buildRunOnStartupTaskCommand(const wstring& path) {
+	return L"schtasks /create /sc onlogon /tn OpenKey /rl highest /tr \"\\\"" + path + L"\\\"\" /f";
+}
+
+static void deleteRunValue() {
+	if (RegOpenKeyEx(HKEY_CURRENT_USER, _runOnStartupKeyPath, NULL, KEY_ALL_ACCESS, &hKey) == ERROR_SUCCESS) {
 		RegDeleteValue(hKey, _T("OpenKey"));
 		RegCloseKey(hKey);
-		WinExec("schtasks /delete  /tn OpenKey /f", SW_HIDE);
+	}
+}
+
+void OpenKeyHelper::registerRunOnStartup(const int& val) {
+	if (val) {
+		wstring path = getFullPath();
+		if (vRunAsAdmin) {
+			runHiddenCommand(buildRunOnStartupTaskCommand(path));
+			// Do not start twice (old per-user Run entry from non-admin mode).
+			deleteRunValue();
+		} else {
+			wstring value = buildRunOnStartupValue(path);
+			if (RegOpenKeyEx(HKEY_CURRENT_USER, _runOnStartupKeyPath, NULL, KEY_ALL_ACCESS, &hKey) == ERROR_SUCCESS) {
+				RegSetValueEx(hKey, _T("OpenKey"), 0, REG_SZ, (const BYTE*)value.c_str(), ((DWORD)value.size() + 1) * sizeof(TCHAR));
+				RegCloseKey(hKey);
+			}
+			// Do not start twice (old scheduled task from admin mode). Not waited:
+			// this runs on every start, the delete is just housekeeping.
+			runHiddenCommand(L"schtasks /delete /tn OpenKey /f", false);
+		}
+	} else {
+		deleteRunValue();
+		runHiddenCommand(L"schtasks /delete /tn OpenKey /f");
 	}
 }
 

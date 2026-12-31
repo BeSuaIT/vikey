@@ -30,6 +30,10 @@ public:
 
 	static void registerRunOnStartup(const int& val);
 
+	// Startup registration strings; exposed for tests (tests/startup_cmd_test.cpp).
+	static wstring buildRunOnStartupValue(const wstring& path);
+	static wstring buildRunOnStartupTaskCommand(const wstring& path);
+
 	static LPTSTR getExecutePath();
 
 	static string& getFrontMostAppExecuteName();
