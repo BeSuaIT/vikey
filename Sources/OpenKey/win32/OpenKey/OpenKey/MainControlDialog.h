@@ -15,7 +15,7 @@ redistribute your new version, it MUST be open source.
 
 class MainControlDialog : public BaseDialog {
 private:
-	HWND hTab, hTabPage1, hTabPage2, hTabPage3;
+	HWND hTab, hTabPage1, hTabPage2, hTabPage3, hTabPage4;
 	HWND comboBoxInputType;
 	HWND comboBoxTableCode;
 	//"Phím tắt" tab: language switch hotkey
@@ -34,7 +34,10 @@ private:
 	//"Hệ thống" tab
 	HWND checkShowOnStartup, checkRunWithWindows, checkCreateDesktopShortcut, checkRunAsAdmin,
 		checkCheckNewVersion, checkSupportMetroApp, checkUseClipboard, checkModernIcon, checkFixChromium;
+	HWND checkDarkMode;
 	HWND hUpdateButton;
+	//"Loại trừ" tab
+	HWND listExcludedApps, checkAutoExclude;
 private:
 	void initDialog();
 	void onComboBoxSelected(const HWND& hCombobox, const int& comboboxId);
@@ -42,6 +45,11 @@ private:
 	void onCharacter(const HWND& hWnd, const UINT16& keyCode);
 	void setSwitchKeyText(const HWND& hWnd, const UINT16& keyCode);
 	void updateHotkeySummary();
+	void refreshExcludedList();
+	void onAddExcludedFile();
+	void onAddForegroundApp();
+	void onRemoveExcludedApp();
+	void applyTheme();
 	void onTabIndexChanged();
 	void onUpdateButton();
 	void requestRestartAsAdmin();

@@ -61,6 +61,7 @@
 #define IDD_DIALOG_TAB_HOTKEY           146
 #define IDD_DIALOG_TAB_SYSTEM           147
 #define IDD_DIALOG_OLD                  148
+#define IDD_DIALOG_TAB_EXCLUDE          150
 #define IDS_STRING_OTHER_LANGUAGES		150
 #define IDC_COMBO1                      1000
 #define IDC_COMBO_INPUT_TYPE            1000
@@ -191,6 +192,12 @@
 #define IDC_CONVERT_KEY_KEY             1076
 #define IDC_SYSLINK_VIKEY               1077
 #define IDC_BUTTON_CONVERT_TOOL         1078
+#define IDC_LIST_EXCLUDED_APPS          1079
+#define IDC_BUTTON_ADD_EXCLUDED         1080
+#define IDC_BUTTON_ADD_FOREGROUND       1081
+#define IDC_BUTTON_REMOVE_EXCLUDED      1082
+#define IDC_CHECK_AUTO_EXCLUDE          1083
+#define IDC_CHECK_DARK_MODE             1084
 #define IDC_STATIC                      -1
 
 // Next default values for new objects
@@ -200,7 +207,7 @@
 #define _APS_NO_MFC                     1
 #define _APS_NEXT_RESOURCE_VALUE        149
 #define _APS_NEXT_COMMAND_VALUE         32771
-#define _APS_NEXT_CONTROL_VALUE         1079
+#define _APS_NEXT_CONTROL_VALUE         1085
 #define _APS_NEXT_SYMED_VALUE           110
 #endif
 #endif

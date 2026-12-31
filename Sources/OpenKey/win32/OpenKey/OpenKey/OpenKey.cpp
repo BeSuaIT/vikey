@@ -87,6 +87,86 @@ void OpenKeyFree() {
 	UnhookWinEvent(hSystemEvent);
 }
 
+//---------------------------------------------------------------------------
+// Application exclusion list: applications that always type English.
+// Stored as newline separated executable names in the registry.
+//---------------------------------------------------------------------------
+static vector<string> _excludedApps;
+static int _languageBeforeExcluded = -1; // language to restore when leaving an excluded app
+
+static bool isOwnAppName(const string& exeName) {
+	return exeName.empty() || _stricmp(exeName.c_str(), "OpenKey64.exe") == 0 ||
+		_stricmp(exeName.c_str(), "OpenKey32.exe") == 0 ||
+		_stricmp(exeName.c_str(), "TheOpenKeyProject") == 0 ||
+		_stricmp(exeName.c_str(), "UnknownProgram") == 0;
+}
+
+static void loadExcludedApps() {
+	_excludedApps.clear();
+	wstring data = OpenKeyHelper::getRegString(_T("excludedApps"));
+	string utf8 = wideStringToUtf8(data);
+	size_t start = 0;
+	while (start <= utf8.size()) {
+		size_t end = utf8.find('\n', start);
+		if (end == string::npos) end = utf8.size();
+		string item = utf8.substr(start, end - start);
+		if (!item.empty() && item.back() == '\r') item.pop_back();
+		if (!item.empty()) _excludedApps.push_back(item);
+		if (end == utf8.size()) break;
+		start = end + 1;
+	}
+}
+
+void saveExcludedApps() {
+	wstring data;
+	for (size_t i = 0; i < _excludedApps.size(); i++) {
+		data += utf8ToWideString(_excludedApps[i]);
+		data += L'\n';
+	}
+	OpenKeyHelper::setRegString(_T("excludedApps"), data);
+}
+
+vector<string>& getExcludedApps() {
+	return _excludedApps;
+}
+
+bool isExcludedApp(const string& exeName) {
+	if (isOwnAppName(exeName)) return false;
+	for (size_t i = 0; i < _excludedApps.size(); i++) {
+		if (_stricmp(_excludedApps[i].c_str(), exeName.c_str()) == 0) return true;
+	}
+	return false;
+}
+
+bool addExcludedApp(const string& exeName) {
+	if (isOwnAppName(exeName) || isExcludedApp(exeName)) return false;
+	_excludedApps.push_back(exeName);
+	saveExcludedApps();
+	return true;
+}
+
+bool removeExcludedApp(const string& exeName) {
+	for (size_t i = 0; i < _excludedApps.size(); i++) {
+		if (_stricmp(_excludedApps[i].c_str(), exeName.c_str()) == 0) {
+			_excludedApps.erase(_excludedApps.begin() + i);
+			saveExcludedApps();
+			return true;
+		}
+	}
+	return false;
+}
+
+// Called when the user switches the typing language (hotkey / tray).
+// With "auto exclude" enabled, switching to English adds the foreground app to
+// the exclusion list and switching back to Vietnamese removes it again.
+void onLanguageChangedForExcludedApps(const int& language) {
+	if (!vAutoExcludeOnEnglish) return;
+	const string exe = OpenKeyHelper::getFrontMostAppExecuteName();
+	if (isOwnAppName(exe)) return;
+	if (language == 0) addExcludedApp(exe);
+	else removeExcludedApp(exe);
+}
+
 void OpenKeyInit() {
 	APP_GET_DATA(vLanguage, 1);
 	APP_GET_DATA(vInputType, 0);
@@ -95,7 +175,8 @@ void OpenKeyInit() {
 	APP_GET_DATA(vCheckSpelling, 1);
 	APP_GET_DATA(vUseModernOrthography, 0);
 	APP_GET_DATA(vQuickTelex, 0);
-	APP_GET_DATA(vSwitchKeyStatus, 0x7A000206);
+	// Default hotkey is Ctrl + Shift (no letter key)
+	APP_GET_DATA(vSwitchKeyStatus, DEFAULT_SWITCH_STATUS);
 	APP_GET_DATA(vRestoreIfWrongSpelling, 1);
 	APP_GET_DATA(vFixRecommendBrowser, 1);
 	APP_GET_DATA(vUseMacro, 1);
@@ -119,6 +200,9 @@ void OpenKeyInit() {
 	APP_GET_DATA(vOtherLanguage, 1);
 	APP_GET_DATA(vTempOffOpenKey, 0);
 	APP_GET_DATA(vFixChromiumBrowser, 0);
+	APP_GET_DATA(vDarkMode, 0);
+	APP_GET_DATA(vAutoExcludeOnEnglish, 0);
+	loadExcludedApps();
 
 	// Register the startup entry only after vRunAsAdmin has been loaded: the
 	// admin mode uses a scheduled task, the normal mode uses the Run key.
@@ -180,6 +264,14 @@ void OpenKeyInit() {
 	hKeyboardHook = SetWindowsHookEx(WH_KEYBOARD_LL, keyboardHookProcess, hInstance, 0);
 	hMouseHook = SetWindowsHookEx(WH_MOUSE_LL, mouseHookProcess, hInstance, 0);
 	hSystemEvent = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, NULL, winEventProcCallback, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+
+	// If the application in the foreground when OpenKey starts is excluded from
+	// Vietnamese typing, begin in English mode (restored when leaving the app).
+	const string startupApp = OpenKeyHelper::getFrontMostAppExecuteName();
+	if (isExcludedApp(startupApp)) {
+		_languageBeforeExcluded = vLanguage;
+		vLanguage = 0;
+	}
 }
 
 void saveSmartSwitchKeyData() {
@@ -416,6 +508,7 @@ void switchLanguage() {
 		vLanguage = 1;
 	else
 		vLanguage = 0;
+	onLanguageChangedForExcludedApps(vLanguage);
 	if (HAS_BEEP(vSwitchKeyStatus))
 		MessageBeep(MB_OK);
 	AppDelegate::getInstance()->onInputMethodChangedFromHotKey();
@@ -712,9 +805,31 @@ LRESULT CALLBACK mouseHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 }
 
 VOID CALLBACK winEventProcCallback(HWINEVENTHOOK hWinEventHook, DWORD dwEvent, HWND hwnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime) {
+	string& exe = OpenKeyHelper::getFrontMostAppExecuteName();
+
+	// Applications in the exclusion list always type English. The language used
+	// before entering the excluded app is restored when moving to another app.
+	if (isExcludedApp(exe)) {
+		vTempOffEngine(false);
+		startNewSession();
+		if (_languageBeforeExcluded < 0)
+			_languageBeforeExcluded = vLanguage;
+		if (vLanguage != 0) {
+			vLanguage = 0;
+			AppDelegate::getInstance()->onInputMethodChangedFromHotKey();
+		}
+		return;
+	}
+	if (_languageBeforeExcluded >= 0) {
+		if (vLanguage != _languageBeforeExcluded) {
+			vLanguage = _languageBeforeExcluded;
+			AppDelegate::getInstance()->onInputMethodChangedFromHotKey();
+		}
+		_languageBeforeExcluded = -1;
+	}
+
 	//smart switch key
 	if (vUseSmartSwitchKey || vRememberCode) {
-		string& exe = OpenKeyHelper::getFrontMostAppExecuteName();
 		if (exe.compare("explorer.exe") == 0) //dont apply with windows explorer
 			return;
 		_languageTemp = getAppInputMethodStatus(exe, vLanguage | (vCodeTable << 1));

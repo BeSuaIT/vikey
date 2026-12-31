@@ -12,10 +12,13 @@ redistribute your new version, it MUST be open source.
 -----------------------------------------------------------*/
 #include "MainControlDialog.h"
 #include "AppDelegate.h"
+#include "UITheme.h"
 #include <Shlobj.h>
 #include <Uxtheme.h>
+#include <commdlg.h>
 
 #pragma comment(lib, "UxTheme.lib")
+#pragma comment(lib, "comdlg32.lib")
 
 static const TCHAR* VIKEY_URL = _T("https://github.com/BeSuaIT/vikey");
 static const TCHAR* VIKEY_HELP_URL = _T("https://github.com/BeSuaIT/vikey/blob/main/README.md");
@@ -70,8 +73,9 @@ void MainControlDialog::initDialog() {
     hTab = GetDlgItem(hDlg, IDC_TAB_CONTROL);
     TCITEM tci = { 0 };
     tci.mask = TCIF_TEXT;
-    const TCHAR* tabTitles[3] = { _T("Cơ bản"), _T("Phím tắt"), _T("Hệ thống") };
-    for (int i = 0; i < 3; i++) {
+    const int tabCount = 4;
+    const TCHAR* tabTitles[tabCount] = { _T("Cơ bản"), _T("Phím tắt"), _T("Hệ thống"), _T("Loại trừ") };
+    for (int i = 0; i < tabCount; i++) {
         tci.pszText = (LPWSTR)tabTitles[i];
         TabCtrl_InsertItem(hTab, i, &tci);
     }
@@ -84,36 +88,45 @@ void MainControlDialog::initDialog() {
         TEXTMETRIC tm = { 0 };
         GetTextMetrics(hdc, &tm);
         int maxTextWidth = 0;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < tabCount; i++) {
             SIZE size = { 0 };
             GetTextExtentPoint32(hdc, tabTitles[i], (int)lstrlen(tabTitles[i]), &size);
             if (size.cx > maxTextWidth) maxTextWidth = size.cx;
         }
         SelectObject(hdc, oldFont);
         ReleaseDC(hTab, hdc);
-        int itemWidth = maxTextWidth + 34;
+        //fixed width tabs, wide enough for the rendered (theme font) labels
+        int itemWidth = maxTextWidth + 46;
         int itemHeight = tm.tmHeight + 12;
-        RECT r = { 0, 0, itemWidth, itemHeight };
+        LONG_PTR style = GetWindowLongPtr(hTab, GWL_STYLE);
+        SetWindowLongPtr(hTab, GWL_STYLE, style | TCS_FIXEDWIDTH);
         TabCtrl_SetItemSize(hTab, itemWidth, itemHeight);
         TabCtrl_SetPadding(hTab, 0, 0);
-        (void)r;
     }
 
     //create tab pages
     hTabPage1 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_GENERAL), hDlg, tabPageEventProc, (LPARAM)this);
     hTabPage2 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_HOTKEY), hDlg, tabPageEventProc, (LPARAM)this);
     hTabPage3 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_SYSTEM), hDlg, tabPageEventProc, (LPARAM)this);
+    hTabPage4 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_EXCLUDE), hDlg, tabPageEventProc, (LPARAM)this);
 
     //fit the pages into the display area of the tab control
     RECT rc;
     GetClientRect(hTab, &rc);
     TabCtrl_AdjustRect(hTab, FALSE, &rc);
     MapWindowPoints(hTab, hDlg, (LPPOINT)&rc, 2);
+    //cover the tab control's inner frame so the page background (also in dark
+    //mode) reaches the control border instead of leaving a light strip
+    rc.left -= 3;
+    rc.top -= 2;
+    rc.right += 3;
+    rc.bottom += 3;
     const int pageW = rc.right - rc.left;
     const int pageH = rc.bottom - rc.top;
     SetWindowPos(hTabPage1, 0, rc.left, rc.top, pageW, pageH, SWP_HIDEWINDOW | SWP_NOZORDER);
     SetWindowPos(hTabPage2, 0, rc.left, rc.top, pageW, pageH, SWP_HIDEWINDOW | SWP_NOZORDER);
     SetWindowPos(hTabPage3, 0, rc.left, rc.top, pageW, pageH, SWP_HIDEWINDOW | SWP_NOZORDER);
+    SetWindowPos(hTabPage4, 0, rc.left, rc.top, pageW, pageH, SWP_HIDEWINDOW | SWP_NOZORDER);
 
     /*------------ tab "Cơ bản" -------------*/
     checkSpelling = GetDlgItem(hTabPage1, IDC_CHECK_SPELLING);
@@ -226,6 +239,12 @@ void MainControlDialog::initDialog() {
 
     hUpdateButton = GetDlgItem(hTabPage3, IDC_BUTTON_CHECK_UPDATE);
 
+    checkDarkMode = GetDlgItem(hTabPage3, IDC_CHECK_DARK_MODE);
+
+    /*------------ tab "Loại trừ" -------------*/
+    listExcludedApps = GetDlgItem(hTabPage4, IDC_LIST_EXCLUDED_APPS);
+    checkAutoExclude = GetDlgItem(hTabPage4, IDC_CHECK_AUTO_EXCLUDE);
+
     //button icons
     SendDlgItemMessage(hDlg, IDBUTTON_OK, BM_SETIMAGE, IMAGE_ICON, (LPARAM)LoadIcon(hIns, MAKEINTRESOURCEW(IDI_ICON_OK_BUTTON)));
     SendDlgItemMessage(hDlg, ID_BTN_DEFAULT, BM_SETIMAGE, IMAGE_ICON, (LPARAM)LoadIcon(hIns, MAKEINTRESOURCEW(IDI_ICON_DEFAULT_BUTTON)));
@@ -233,6 +252,7 @@ void MainControlDialog::initDialog() {
 
     onTabIndexChanged();
     fillData();
+    applyTheme();
 }
 
 INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam) {
@@ -277,6 +297,15 @@ INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
         case IDC_BUTTON_HELP:
             ShellExecute(NULL, _T("open"), VIKEY_HELP_URL, NULL, NULL, SW_SHOWNORMAL);
             break;
+        case IDC_BUTTON_ADD_EXCLUDED:
+            onAddExcludedFile();
+            break;
+        case IDC_BUTTON_ADD_FOREGROUND:
+            onAddForegroundApp();
+            break;
+        case IDC_BUTTON_REMOVE_EXCLUDED:
+            onRemoveExcludedApp();
+            break;
         case IDC_BUTTON_GO_SOURCE_CODE:
             ShellExecute(NULL, _T("open"), VIKEY_URL, NULL, NULL, SW_SHOWNORMAL);
             break;
@@ -296,6 +325,24 @@ INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
             }
             break;
         }
+        break;
+    }
+    case WM_ERASEBKGND:
+        if (UITheme::isDark()) {
+            HBRUSH brush = UITheme::windowBrush();
+            HDC hdc = (HDC)wParam;
+            RECT rc;
+            GetClientRect(hDlg, &rc);
+            FillRect(hdc, &rc, brush);
+            return TRUE;
+        }
+        break;
+    case WM_CTLCOLORSTATIC:
+    case WM_CTLCOLORBTN:
+    case WM_CTLCOLOREDIT:
+    case WM_CTLCOLORLISTBOX: {
+        HBRUSH darkBrush = UITheme::onCtlColor((HDC)wParam, uMsg);
+        if (darkBrush) return (LRESULT)darkBrush;
         break;
     }
     case WM_NOTIFY: {
@@ -332,18 +379,34 @@ INT_PTR MainControlDialog::tabPageEventProc(HWND hDlg, UINT uMsg, WPARAM wParam,
         return TRUE;
     }
     else if (uMsg == WM_ERASEBKGND) {
+        if (UITheme::isDark()) {
+            HDC hdc = (HDC)wParam;
+            RECT rc;
+            GetClientRect(hDlg, &rc);
+            FillRect(hdc, &rc, UITheme::windowBrush());
+        }
         return TRUE;
     }
-    else if ((uMsg == WM_CTLCOLORSTATIC || uMsg == WM_CTLCOLORBTN) && IsThemeActive()) {
-        SetBkMode((HDC)wParam, TRANSPARENT);
-        return (LRESULT)GetStockObject(COLOR_WINDOW + 1);
+    else if (uMsg == WM_CTLCOLORSTATIC || uMsg == WM_CTLCOLORBTN || uMsg == WM_CTLCOLOREDIT || uMsg == WM_CTLCOLORLISTBOX) {
+        if (UITheme::isDark()) {
+            HBRUSH brush = UITheme::onCtlColor((HDC)wParam, uMsg);
+            if (brush) return (LRESULT)brush;
+        }
+        if ((uMsg == WM_CTLCOLORSTATIC || uMsg == WM_CTLCOLORBTN) && IsThemeActive()) {
+            SetBkMode((HDC)wParam, TRANSPARENT);
+            return (LRESULT)GetStockObject(COLOR_WINDOW + 1);
+        }
     }
-    else if (uMsg == WM_PAINT && IsThemeActive()) {
+    else if (uMsg == WM_PAINT && (IsThemeActive() || UITheme::isDark())) {
         PAINTSTRUCT ps;
         HDC hdc = BeginPaint(hDlg, &ps);
 
         // All painting occurs here, between BeginPaint and EndPaint.
-        FillRect(hdc, &ps.rcPaint, (HBRUSH)(COLOR_WINDOW + 1));
+        if (UITheme::isDark()) {
+            FillRect(hdc, &ps.rcPaint, UITheme::windowBrush());
+        } else {
+            FillRect(hdc, &ps.rcPaint, (HBRUSH)(COLOR_WINDOW + 1));
+        }
 
         EndPaint(hDlg, &ps);
 
@@ -409,6 +472,10 @@ void MainControlDialog::fillData() {
     SendMessage(checkCheckNewVersion, BM_SETCHECK, vCheckNewVersion ? 1 : 0, 0);
     SendMessage(checkUseClipboard, BM_SETCHECK, vSendKeyStepByStep ? 0 : 1, 0);
     SendMessage(checkFixChromium, BM_SETCHECK, vFixChromiumBrowser ? 1 : 0, 0);
+    SendMessage(checkDarkMode, BM_SETCHECK, vDarkMode ? 1 : 0, 0);
+
+    SendMessage(checkAutoExclude, BM_SETCHECK, vAutoExcludeOnEnglish ? 1 : 0, 0);
+    refreshExcludedList();
 
     EnableWindow(checkRestoreIfWrongSpelling, vCheckSpelling);
     EnableWindow(checkAllowZWJF, vCheckSpelling);
@@ -416,6 +483,81 @@ void MainControlDialog::fillData() {
     EnableWindow(checkFixChromium, vFixRecommendBrowser);
 
     updateHotkeySummary();
+}
+
+void MainControlDialog::applyTheme() {
+    UITheme::apply(hDlg, vDarkMode != 0);
+    //pages are children of the main dialog, make sure they repaint too
+    InvalidateRect(hTabPage1, NULL, TRUE);
+    InvalidateRect(hTabPage2, NULL, TRUE);
+    InvalidateRect(hTabPage3, NULL, TRUE);
+    InvalidateRect(hTabPage4, NULL, TRUE);
+}
+
+void MainControlDialog::refreshExcludedList() {
+    if (!listExcludedApps) return;
+    SendMessage(listExcludedApps, LB_RESETCONTENT, 0, 0);
+    vector<string>& apps = getExcludedApps();
+    for (size_t i = 0; i < apps.size(); i++) {
+        wstring item = utf8ToWideString(apps[i]);
+        SendMessage(listExcludedApps, LB_ADDSTRING, 0, (LPARAM)item.c_str());
+    }
+}
+
+void MainControlDialog::onAddExcludedFile() {
+    wchar_t fileBuffer[4096] = { 0 };
+    OPENFILENAMEW ofn = { 0 };
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = hDlg;
+    ofn.lpstrFilter = L"Ứng dụng (*.exe)\0*.exe\0Tất cả tệp (*.*)\0*.*\0";
+    ofn.lpstrFile = fileBuffer;
+    ofn.nMaxFile = 4096;
+    ofn.lpstrTitle = L"Chọn ứng dụng cần loại trừ";
+    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_ALLOWMULTISELECT | OFN_EXPLORER;
+    if (!GetOpenFileNameW(&ofn)) return;
+
+    // With OFN_ALLOWMULTISELECT: first string is the folder, following strings are
+    // file names; with a single selection the first string is the full path.
+    wstring dir = fileBuffer;
+    const wchar_t* p = fileBuffer + dir.size() + 1;
+    if (*p == 0) {
+        size_t slash = dir.find_last_of(L"\\/");
+        wstring name = (slash == wstring::npos) ? dir : dir.substr(slash + 1);
+        if (addExcludedApp(wideStringToUtf8(name))) {
+            // nothing else
+        }
+    } else {
+        while (*p) {
+            wstring name = p;
+            addExcludedApp(wideStringToUtf8(name));
+            p += name.size() + 1;
+        }
+    }
+    refreshExcludedList();
+}
+
+void MainControlDialog::onAddForegroundApp() {
+    string exe = OpenKeyHelper::getFrontMostAppExecuteName();
+    if (exe.empty() || _stricmp(exe.c_str(), "UnknownProgram") == 0 || _stricmp(exe.c_str(), "TheOpenKeyProject") == 0) {
+        MessageBox(hDlg, _T("Không xác định được ứng dụng đang mở."), _T("ViKey"), MB_ICONINFORMATION | MB_OK);
+        return;
+    }
+    if (!addExcludedApp(exe)) {
+        MessageBox(hDlg, _T("Ứng dụng này đã có trong danh sách hoặc không thể thêm."), _T("ViKey"), MB_ICONINFORMATION | MB_OK);
+    }
+    refreshExcludedList();
+}
+
+void MainControlDialog::onRemoveExcludedApp() {
+    int sel = (int)SendMessage(listExcludedApps, LB_GETCURSEL, 0, 0);
+    if (sel == LB_ERR) return;
+    int len = (int)SendMessage(listExcludedApps, LB_GETTEXTLEN, sel, 0);
+    if (len < 0) return;
+    wstring item(len, L'\0');
+    SendMessage(listExcludedApps, LB_GETTEXT, sel, (LPARAM)&item[0]);
+    if (removeExcludedApp(wideStringToUtf8(item))) {
+        refreshExcludedList();
+    }
 }
 
 void MainControlDialog::setSwitchKey(const unsigned short& code) {
@@ -652,6 +794,15 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
         APP_SET_DATA(vFixChromiumBrowser, val ? 1 : 0);
     }
+    else if (hWnd == checkDarkMode) {
+        val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
+        APP_SET_DATA(vDarkMode, val ? 1 : 0);
+        applyTheme();
+    }
+    else if (hWnd == checkAutoExclude) {
+        val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
+        APP_SET_DATA(vAutoExcludeOnEnglish, val ? 1 : 0);
+    }
     SystemTrayHelper::updateData();
 }
 
@@ -705,6 +856,7 @@ void MainControlDialog::onTabIndexChanged() {
     ShowWindow(hTabPage1, (index == 0) ? SW_SHOW : SW_HIDE);
     ShowWindow(hTabPage2, (index == 1) ? SW_SHOW : SW_HIDE);
     ShowWindow(hTabPage3, (index == 2) ? SW_SHOW : SW_HIDE);
+    ShowWindow(hTabPage4, (index == 3) ? SW_SHOW : SW_HIDE);
 }
 
 void MainControlDialog::onUpdateButton() {

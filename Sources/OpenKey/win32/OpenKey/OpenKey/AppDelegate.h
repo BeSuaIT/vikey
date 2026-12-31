@@ -18,6 +18,11 @@ redistribute your new version, it MUST be open source.
 #include "ConvertToolDialog.h"
 #include "MacroDialog.h"
 
+// Default language-switch hotkey: Ctrl + Shift (no letter key; byte 0xFE = no key).
+// Layout of vSwitchKeyStatus: low byte = key code, bit 8 Ctrl, bit 9 Alt, bit 10 Win,
+// bit 11 Shift, bit 15 beep, high byte = key code as shown/edited in the UI.
+#define DEFAULT_SWITCH_STATUS 0xFE0009FE
+
 class BaseDialog;
 class AppDelegate {
 private:

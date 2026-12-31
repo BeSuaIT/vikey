@@ -1,12 +1,23 @@
 # ViKey Change Log (kế thừa OpenKey)
 
-## Chưa phát hành (sau 2.1.0)
+## ViKey 2.2.0 (31/12/2026)
 
 ### Có gì mới
-- Giao diện Windows mới theo bố cục UniKey / EVKey: khối "Điều khiển" cố định ở trên (Bảng mã, Kiểu gõ, Chế độ gõ, Phím chuyển đang dùng), cột nút Đóng / Thoát bên phải, các tab **Cơ bản / Phím tắt / Hệ thống**, hàng nút Mặc định / Giới thiệu / Hướng dẫn và liên kết GitHub ở dưới.
+- Giao diện Windows mới theo bố cục UniKey / EVKey: khối "Điều khiển" cố định ở trên (Bảng mã, Kiểu gõ, Chế độ gõ, Phím chuyển đang dùng), cột nút Đóng / Thoát bên phải, các tab **Cơ bản / Phím tắt / Hệ thống / Loại trừ**, hàng nút Mặc định / Giới thiệu / Hướng dẫn và liên kết GitHub ở dưới.
+- Chế độ tối / sáng (Dark mode) trong tab Hệ thống (lưu ở `vDarkMode`).
+- Loại trừ ứng dụng (tab Loại trừ): danh sách `.exe` luôn gõ tiếng Anh (thêm file, thêm ứng dụng đang mở, xóa) + tùy chọn tự động thêm khi chuyển sang tiếng Anh (`vAutoExcludeOnEnglish`); rời ứng dụng bị loại trừ sẽ khôi phục chế độ gõ trước đó.
+- Mặc định mới: Unicode + Telex + phím chuyển **Ctrl + Shift** (`0xFE0009FE`).
 - Tab **Phím tắt**: cấu hình phím chuyển Việt/Anh (Ctrl/Shift/Alt/Win + phím, Kêu Beep) và phím chuyển mã nhanh; nút mở nhanh Bảng gõ tắt / Công cụ chuyển mã.
 - Tab **Cơ bản**: gom Tùy chọn khác + Gõ tắt và gõ nhanh; tab **Hệ thống**: Khởi động & hiển thị + Cập nhật.
 - Hộp thoại Giới thiệu cập nhật thương hiệu ViKey; kiểm tra bản mới trỏ về `BeSuaIT/vikey/version.json`.
+
+### Cải thiện
+- Đổi tên "Loại trừ ứng dụng thông minh" → "Tự ghi nhớ chế độ Việt/Anh theo ứng dụng".
+- Dòng "Phím chuyển" hiển thị tổ hợp hiện tại.
+
+### Sửa lỗi
+- Sửa giá trị mặc định phím chuyển bị sai (trước là Alt + Z / mã phím không hợp lệ).
+- Sửa tiêu đề tab bị co hẹp khi có 4 tab.
 
 ## ViKey 2.1.0 (31/12/2026)
 

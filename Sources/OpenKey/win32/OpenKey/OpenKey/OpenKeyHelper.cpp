@@ -91,6 +91,27 @@ BYTE * OpenKeyHelper::getRegBinary(LPCTSTR key, DWORD& outSize) {
 	return _regData;
 }
 
+void OpenKeyHelper::setRegString(LPCTSTR key, const wstring& val) {
+	openKey();
+	RegSetValueEx(hKey, key, 0, REG_SZ, (const BYTE*)val.c_str(), ((DWORD)val.size() + 1) * sizeof(TCHAR));
+	RegCloseKey(hKey);
+}
+
+wstring OpenKeyHelper::getRegString(LPCTSTR key) {
+	openKey();
+	wstring result;
+	DWORD size = 0;
+	if (RegQueryValueEx(hKey, key, 0, 0, 0, &size) == ERROR_SUCCESS && size >= sizeof(TCHAR)) {
+		wchar_t* buffer = new wchar_t[size / sizeof(wchar_t) + 1]();
+		if (RegQueryValueEx(hKey, key, 0, 0, (LPBYTE)buffer, &size) == ERROR_SUCCESS) {
+			result = buffer;
+		}
+		delete[] buffer;
+	}
+	RegCloseKey(hKey);
+	return result;
+}
+
 // Run a command line without opening a console window and wait (bounded) for it
 // to finish, so consecutive register/unregister calls keep their order.
 static void runHiddenCommand(const wstring& commandLine, const bool& wait = true) {

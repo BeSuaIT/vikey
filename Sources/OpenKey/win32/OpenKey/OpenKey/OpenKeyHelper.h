@@ -28,6 +28,9 @@ public:
 	static void setRegBinary(LPCTSTR key, const BYTE* pData, const int& size);
 	static BYTE* getRegBinary(LPCTSTR key, DWORD& outSize);
 
+	static void setRegString(LPCTSTR key, const wstring& val);
+	static wstring getRegString(LPCTSTR key);
+
 	static void registerRunOnStartup(const int& val);
 
 	// Startup registration strings; exposed for tests (tests/startup_cmd_test.cpp).

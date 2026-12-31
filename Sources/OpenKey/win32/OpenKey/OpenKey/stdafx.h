@@ -86,3 +86,13 @@ extern int vRememberCode;
 extern int vOtherLanguage;
 extern int vTempOffOpenKey;
 extern int vFixChromiumBrowser;
+extern int vDarkMode;
+extern int vAutoExcludeOnEnglish;
+
+//app exclusion list (always type English in these applications), implemented in OpenKey.cpp
+extern vector<string>& getExcludedApps();
+extern bool isExcludedApp(const string& exeName);
+extern bool addExcludedApp(const string& exeName);
+extern bool removeExcludedApp(const string& exeName);
+extern void saveExcludedApps();
+extern void onLanguageChangedForExcludedApps(const int& language);

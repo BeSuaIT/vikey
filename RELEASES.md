@@ -1,5 +1,29 @@
 # ViKey Releases
 
+## v2.2.0 — ViKey 2.2.0 – Giao diện mới, Dark mode & Loại trừ ứng dụng
+
+**Ngày phát hành:** 31/12/2026 · **Tag:** `v2.2.0`
+
+### Có gì mới
+- Giao diện Windows mới theo bố cục UniKey / EVKey: khối "Điều khiển" cố định (Bảng mã, Kiểu gõ, Chế độ gõ, Phím chuyển đang dùng), nút Đóng / Thoát bên phải, 4 tab **Cơ bản / Phím tắt / Hệ thống / Loại trừ**, hàng nút Mặc định / Giới thiệu / Hướng dẫn và liên kết GitHub.
+- Chế độ tối / sáng (**Dark mode**): bật trong tab Hệ thống, áp dụng cho cửa sổ chính (thanh tiêu đề, nền, tab, ô chọn, nút, combobox…).
+- **Loại trừ ứng dụng** (tab Loại trừ): thêm file `.exe` hoặc ứng dụng đang mở vào danh sách luôn gõ tiếng Anh; tùy chọn tự động thêm ứng dụng vào danh sách khi chuyển sang tiếng Anh (chuyển lại tiếng Việt sẽ bỏ khỏi danh sách).
+- Tab **Phím tắt**: cấu hình phím chuyển Việt/Anh (Ctrl/Shift/Alt/Win + phím, Kêu Beep), phím chuyển mã nhanh và nút mở nhanh Bảng gõ tắt / Công cụ chuyển mã.
+- Mặc định mới: Bảng mã **Unicode**, kiểu gõ **Telex**, phím chuyển **Ctrl + Shift** (không cần phím chữ).
+
+### Cải thiện
+- Đổi tên "Loại trừ ứng dụng thông minh" thành "Tự ghi nhớ chế độ Việt/Anh theo ứng dụng" cho rõ nghĩa (vẫn là tính năng smart switch cũ).
+- Sửa trực tiếp tổ hợp phím chuyển mã nhanh ngay trong tab Phím tắt.
+- Dòng "Phím chuyển" ở khối Điều khiển hiển thị tổ hợp hiện tại (ví dụ `Ctrl + Shift`).
+- Hộp thoại Giới thiệu cập nhật thương hiệu ViKey; kiểm tra bản mới trỏ về `BeSuaIT/vikey`.
+
+### Sửa lỗi
+- Sửa giá trị mặc định của phím chuyển bị sai (trước đây mặc định là Alt + Z / mã phím không hợp lệ khi chưa có cấu hình).
+- Sửa tiêu đề tab bị co hẹp khi có 4 tab.
+- Giữ nguyên các sửa lỗi từ 2.1.0 (engine Backspace/khôi phục từ sai, dấu với nguyên âm lặp, VNI số 7/8, ánh xạ phím `' " \ ` ~ |`, Caps Lock/Shift, phím tắt sau Win+L/UAC, khởi động cùng Windows với đường dẫn có dấu cách).
+
+**Bản đính kèm:** `ViKey-2.2.0-Windows-x64.zip`, `ViKey-2.2.0-Windows-x86.zip` (bên trong là `OpenKey64.exe`/`OpenKey32.exe` và `OpenKeyUpdate.exe`; tên file giữ nguyên để tương thích cấu hình cũ). macOS hiện build từ mã nguồn bằng Xcode.
+
 ## v2.1.0 — ViKey 2.1.0 – Bản fork đầu tiên từ OpenKey
 
 **Ngày phát hành:** 31/12/2026 · **Tag:** `v2.1.0`

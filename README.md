@@ -12,6 +12,13 @@ Bộ gõ tiếng Việt nguồn mở cho **Windows** và **macOS** — bản for
 - Kiểm tra chính tả, khôi phục phím với từ sai, gõ nhanh (Quick Telex), phím tắt chuyển Việt/Anh.
 - Tự khởi động cùng hệ điều hành, chạy với quyền Admin (Windows), nhiều người dùng macOS.
 
+## Có gì mới trong ViKey 2.2.0
+
+- **Giao diện Windows mới** theo bố cục UniKey / EVKey: khối Điều khiển cố định + 4 tab **Cơ bản / Phím tắt / Hệ thống / Loại trừ**, nút Đóng / Thoát, Mặc định / Giới thiệu / Hướng dẫn.
+- **Dark mode**: bật/tắt giao diện tối trong tab Hệ thống.
+- **Loại trừ ứng dụng**: danh sách `.exe` luôn gõ tiếng Anh + tự động thêm ứng dụng khi chuyển sang tiếng Anh.
+- **Mặc định**: Unicode, Telex, phím chuyển Ctrl + Shift.
+
 ## Có gì mới trong ViKey 2.1.0
 
 - **Engine (dùng chung Windows + macOS)**

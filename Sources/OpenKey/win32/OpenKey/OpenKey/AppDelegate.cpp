@@ -23,7 +23,6 @@ int vCodeTable = 0;
 int vCheckSpelling = 1;
 int vUseModernOrthography = 1;
 int vQuickTelex = 0;
-#define DEFAULT_SWITCH_STATUS 0x5A00025A //default option + z
 int vSwitchKeyStatus = DEFAULT_SWITCH_STATUS;
 int vRestoreIfWrongSpelling = 1;
 int vFixRecommendBrowser = 0;
@@ -49,6 +48,8 @@ int vSupportMetroApp = 1;
 int vCreateDesktopShortcut = 0;
 int vRunAsAdmin = 0;
 int vCheckNewVersion = 0;
+int vDarkMode = 0;              // dark UI (0 = light, 1 = dark)
+int vAutoExcludeOnEnglish = 0;  // auto add app to exclusion list when switching to English
 //beta feature
 int vFixChromiumBrowser = 0; //new on version 2.0
 
@@ -206,6 +207,7 @@ void AppDelegate::onDefaultConfig() {
 
 void AppDelegate::onToggleVietnamese() {
 	APP_SET_DATA(vLanguage, vLanguage ? 0 : 1);
+	onLanguageChangedForExcludedApps(vLanguage);
 	if (mainDialog) {
 		mainDialog->fillData();
 	}

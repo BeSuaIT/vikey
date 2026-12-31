@@ -125,7 +125,7 @@ BEGIN
     LTEXT           "Ctrl + Shift",IDC_STATIC_HOTKEY_SUMMARY,56,73,200,8
     DEFPUSHBUTTON   "Đóng",IDBUTTON_OK,276,10,67,17
     PUSHBUTTON      "Thoát",IDBUTTON_EXIT,276,31,67,17
-    CONTROL         "",IDC_TAB_CONTROL,"SysTabControl32",WS_CLIPSIBLINGS | WS_TABSTOP,7,95,336,200
+    CONTROL         "",IDC_TAB_CONTROL,"SysTabControl32",TCS_FIXEDWIDTH | WS_CLIPSIBLINGS | WS_TABSTOP,7,95,336,200
     PUSHBUTTON      "Mặc định",ID_BTN_DEFAULT,7,302,60,17
     PUSHBUTTON      "Giới thiệu",IDC_BUTTON_ABOUT,71,302,54,17
     PUSHBUTTON      "Hướng dẫn",IDC_BUTTON_HELP,129,302,54,17
@@ -204,7 +204,7 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,31,148,10
     CONTROL         "Cho phép gõ trong ngôn ngữ khác",IDC_CHECK_OTHER_LANGUAGES,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,44,148,10
-    CONTROL         "Loại trừ ứng dụng thông minh",IDC_CHECK_SMART_SWITCH_KEY,
+    CONTROL         "Tự ghi nhớ chế độ Việt/Anh theo ứng dụng",IDC_CHECK_SMART_SWITCH_KEY,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,57,148,10
     CONTROL         "Tự ghi nhớ bảng mã theo ứng dụng",IDC_CHECK_SMART_SWITCH_CODE,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,70,148,10
@@ -271,11 +271,28 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,46,148,10
     CONTROL         "Dùng Clipboard để gửi phím",IDC_CHECK_USE_CLIPBOARD,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,60,148,10
+    CONTROL         "Bật giao diện tối (Dark mode)",IDC_CHECK_DARK_MODE,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,166,74,148,10
     GROUPBOX        "Cập nhật",IDC_STATIC,4,96,316,42
     CONTROL         "Kiểm tra bản mới khi khởi động",IDC_CHECK_CHECK_UPDATE,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,112,148,10
     PUSHBUTTON      "Kiểm tra bản mới...",IDC_BUTTON_CHECK_UPDATE,166,107,84,16
     LTEXT           "Cài đặt được lưu tự động ngay khi thay đổi.",IDC_STATIC,14,146,290,8
+END
+
+IDD_DIALOG_TAB_EXCLUDE DIALOGEX 0, 0, 324, 164
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "Loại trừ ứng dụng (luôn gõ tiếng Anh)",IDC_STATIC,4,4,316,114
+    LTEXT           "Ứng dụng trong danh sách sẽ không gõ tiếng Việt:",IDC_STATIC,14,17,296,8
+    LISTBOX         IDC_LIST_EXCLUDED_APPS,14,28,296,72,LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+    PUSHBUTTON      "Thêm .exe...",IDC_BUTTON_ADD_EXCLUDED,14,104,62,15
+    PUSHBUTTON      "Thêm ứng dụng đang mở",IDC_BUTTON_ADD_FOREGROUND,80,104,92,15
+    PUSHBUTTON      "Xóa",IDC_BUTTON_REMOVE_EXCLUDED,176,104,44,15
+    GROUPBOX        "Tự động",IDC_STATIC,4,122,316,38
+    CONTROL         "Tự động thêm ứng dụng vào danh sách khi chuyển sang tiếng Anh",IDC_CHECK_AUTO_EXCLUDE,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,136,300,10
 END
 
 IDD_DIALOG_OLD DIALOGEX 0, 0, 316, 268
@@ -399,8 +416,8 @@ END
 //
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 2,1,0,0
- PRODUCTVERSION 2,1,0,0
+ FILEVERSION 2,2,0,0
+ PRODUCTVERSION 2,2,0,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -417,12 +434,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "ViKey Project - fork of OpenKey"
             VALUE "FileDescription", "ViKey - Bộ gõ Tiếng Việt nguồn mở"
-            VALUE "FileVersion", "2.1.0.0"
+            VALUE "FileVersion", "2.2.0.0"
             VALUE "InternalName", "OpenKey64.exe"
             VALUE "LegalCopyright", "Copyright (C) 2019 - Mai Vũ Tuyên; ViKey fork (C) 2026 BeSuaIT"
             VALUE "OriginalFilename", "OpenKey64.exe"
             VALUE "ProductName", "ViKey"
-            VALUE "ProductVersion", "2.1.0.0"
+            VALUE "ProductVersion", "2.2.0.0"
         END
     END
     BLOCK "VarFileInfo"
