@@ -1,5 +1,30 @@
 # ViKey Releases
 
+## v2.3.0 — ViKey 2.3.0 – Giao diện đồng bộ, Trường hợp đặc biệt, bảng mã mở rộng & ViKey.ini
+
+**Ngày phát hành:** 01/01/2027 · **Tag:** `v2.3.0`
+
+### Giao diện
+- Làm lại toàn bộ giao diện Windows theo phong cách phẳng, bo góc, đồng nhất sáng/tối: font Segoe UI 9pt, tab dạng viên thuốc (Cơ bản / Phím tắt / Hệ thống), thẻ bo góc, nút / checkbox / radio / nhóm tự vẽ có hover & focus, ô nhập bo góc.
+- Thay combobox mặc định bằng dropdown tự vẽ: ô chọn bo góc, menu xổ xuống bo góc có icon, dấu tích mục đang chọn, **cuộn bằng chuột / kéo thanh cuộn / PageUp-PageDown**, hỗ trợ bàn phím.
+- Dark mode theo Windows hoặc chọn Sáng / Tối ngay lập tức; hộp thoại Giới thiệu, Gõ tắt, Công cụ chuyển mã, Trường hợp đặc biệt, Tùy chỉnh Tray icon đều theo chế độ tối.
+- Header: ô Bảng mã / Kiểu gõ kéo dài gần tới hai nút Đóng / Thoát cùng hàng và cùng chiều cao.
+- Tab Hệ thống bố cục kiểu EVKey, 2 cột cân đối; liên kết GitHub ở chân trang màu xanh; chuẩn hoá thương hiệu ViKey (giữ nguyên hộp thoại Giới thiệu).
+
+### Tính năng
+- **Trường hợp đặc biệt** theo từng ứng dụng (Tiếng Việt: Mặc định / Luôn Tắt / Luôn Bật; Bảng mã; Kiểu gõ; Cơ chế: Clipboard / Gửi phím), bảng danh sách có icon + tên + file .exe, chọn từ đủ tiến trình đang chạy, chọn file .exe, hoặc **kéo nút hồng tâm lên cửa sổ** (khung viền xanh bao quanh cửa sổ đích).
+- Checkbox bật/tắt **Trường hợp đặc biệt**: khi tắt thì "Loại trừ ứng dụng tự động" và "Tự ghi nhớ bảng mã theo ứng dụng" bị mờ; khi bật, thao tác người dùng được ghi nhớ và tự thêm vào danh sách đặc biệt.
+- **Bảng mã**: thêm VISCII, VPS, BK HCM 1, BK HCM 2, Vietware X, Vietware F (tổng 11 bảng mã); **Kiểu gõ**: thêm Telex đơn giản, Telex đơn giản 2.
+- **Tùy chỉnh Tray icon**: chọn màu nền / màu viền cho biểu tượng V và E, xem trước, cập nhật tray icon ngay.
+- **ViKey.ini** nằm cạnh file thực thi: tự lưu toàn bộ cài đặt mỗi khi thay đổi và được ưu tiên đọc khi khởi động — tiện sao lưu hoặc mang cấu hình sang nơi khác.
+
+### Sửa lỗi
+- Khôi phục hộp thoại "Thiết lập gõ tắt" và "Công cụ chuyển mã" bị thiếu trong bản 2.2.0.
+- Sửa trùng ID điều khiển khiến một số tuỳ chọn không lưu đúng; đóng cửa sổ bằng nút X không còn để lại con trỏ bị treo.
+- Sửa bo góc các ô nhập / danh sách, vòng focus checkbox (kể cả "Kêu Beep"), con lăn chuột & kéo thanh cuộn dropdown.
+
+**Bản đính kèm:** `ViKey-2.3.0-Windows-x64.zip`, `ViKey-2.3.0-Windows-x86.zip` (bên trong là `OpenKey64.exe`/`OpenKey32.exe` và `OpenKeyUpdate.exe`; tên file giữ nguyên để tương thích cấu hình cũ). macOS hiện build từ mã nguồn bằng Xcode.
+
 ## v2.2.0 — ViKey 2.2.0 – Giao diện mới, Dark mode & Loại trừ ứng dụng
 
 **Ngày phát hành:** 31/12/2026 · **Tag:** `v2.2.0`

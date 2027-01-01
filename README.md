@@ -2,22 +2,24 @@
 
 Bộ gõ tiếng Việt nguồn mở cho **Windows** và **macOS** — bản fork cá nhân của [OpenKey](https://github.com/tuyenvm/OpenKey) (tác giả gốc: Mai Vũ Tuyên), phát hành theo giấy phép GPLv3.
 
-> Bản 2.1.0 tập trung sửa các lỗi đã biết của OpenKey (đặc biệt nhóm lỗi trong [issue #344](https://github.com/tuyenvm/OpenKey/issues/344)) và bổ sung bộ test tự động cho engine.
+> Bản 2.3.0 làm lại giao diện Windows đồng bộ (sáng/tối), bổ sung **Trường hợp đặc biệt**, mở rộng bảng mã / kiểu gõ, tùy chỉnh tray icon và file cấu hình **ViKey.ini** cạnh file chạy.
 
 ## Tính năng
 
-- Kiểu gõ: **Telex**, **VNI**, **Simple Telex**.
-- Bảng mã: Unicode, TCVN3 (ABC), VNI Windows, Unicode Compound, Vietnamese Locale CP 1258…
+- Kiểu gõ: **Telex**, **VNI**, **Telex đơn giản**, **Telex đơn giản 2**.
+- Bảng mã: Unicode, TCVN3 (ABC), VNI Windows, Unicode tổ hợp, Vietnamese Locale CP 1258, VISCII, VPS, BK HCM 1, BK HCM 2, Vietware X, Vietware F.
 - Gõ tắt (Macro), công cụ chuyển mã, tự ghi nhớ bảng mã / chế độ gõ theo ứng dụng.
 - Kiểm tra chính tả, khôi phục phím với từ sai, gõ nhanh (Quick Telex), phím tắt chuyển Việt/Anh.
 - Tự khởi động cùng hệ điều hành, chạy với quyền Admin (Windows), nhiều người dùng macOS.
 
-## Có gì mới trong ViKey 2.2.0
+## Có gì mới trong ViKey 2.3.0
 
-- **Giao diện Windows mới** theo bố cục UniKey / EVKey: khối Điều khiển cố định + 4 tab **Cơ bản / Phím tắt / Hệ thống / Loại trừ**, nút Đóng / Thoát, Mặc định / Giới thiệu / Hướng dẫn.
-- **Dark mode**: bật/tắt giao diện tối trong tab Hệ thống.
-- **Loại trừ ứng dụng**: danh sách `.exe` luôn gõ tiếng Anh + tự động thêm ứng dụng khi chuyển sang tiếng Anh.
-- **Mặc định**: Unicode, Telex, phím chuyển Ctrl + Shift.
+- **Giao diện Windows mới đồng bộ**: 3 tab **Cơ bản / Phím tắt / Hệ thống**, thẻ & tab bo góc, font Segoe UI 9pt, nút / checkbox / radio / ô nhập bo góc, dropdown tự vẽ cuộn được bằng chuột & kéo thanh cuộn, chế độ màu **Theo hệ thống / Sáng / Tối**.
+- **Trường hợp đặc biệt** cho từng ứng dụng (Tiếng Việt, Bảng mã, Kiểu gõ, Cơ chế) với danh sách đầy đủ tiến trình kèm icon + tên + exe; chọn cửa sổ bằng kéo thả nút hồng tâm (viền xanh bao quanh cửa sổ đích).
+- **Bảng mã mở rộng**: thêm VISCII, VPS, BK HCM 1, BK HCM 2, Vietware X, Vietware F; **kiểu gõ**: thêm Telex đơn giản, Telex đơn giản 2.
+- **Tùy chỉnh Tray icon**: chọn màu nền / màu viền cho biểu tượng V và E, xem trước và cập nhật ngay.
+- **ViKey.ini** cạnh file chạy: tự lưu cấu hình mỗi khi thay đổi, ưu tiên đọc khi khởi động để dễ sao lưu / mang đi nơi khác.
+- Mặc định: Unicode, Telex, phím chuyển Ctrl + Shift.
 
 ## Có gì mới trong ViKey 2.1.0
 

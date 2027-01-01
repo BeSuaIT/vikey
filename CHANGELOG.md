@@ -1,6 +1,6 @@
 # ViKey Change Log (kế thừa OpenKey)
 
-## Chưa phát hành (Unreleased)
+## ViKey 2.3.0 (01/01/2027)
 
 ### Giao diện
 - Làm lại giao diện Windows theo phong cách phẳng, bo góc, đồng nhất giữa chế độ sáng và tối: font Segoe UI 9pt, thanh tab dạng viên thuốc, thẻ (card) bo góc, nút / khoá chọn / radio / nhóm tự vẽ có hiệu ứng hover và focus, ô nhập bo góc.
