@@ -1,4 +1,4 @@
-/*----------------------------------------------------------
+﻿/*----------------------------------------------------------
 ViKey - Bộ gõ Tiếng Việt nguồn mở (fork từ OpenKey)
 
 UIStyle: flat, rounded, anti-aliased look for the Win32 settings dialog.

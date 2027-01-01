@@ -88,6 +88,17 @@ extern int vTempOffOpenKey;
 extern int vFixChromiumBrowser;
 extern int vDarkMode;
 extern int vAutoExcludeOnEnglish;
+extern int vSpecialCasesEnabled;
+extern int vTrayIconEFillOn;
+extern int vTrayIconEFillColor;
+extern int vTrayIconEBorderOn;
+extern int vTrayIconEBorderColor;
+extern int vTrayIconVFillOn;
+extern int vTrayIconVFillColor;
+extern int vTrayIconVBorderOn;
+extern int vTrayIconVBorderColor;
+extern const string& getLastForegroundExe();
+extern void rememberCodeForLastApp(int code);
 
 // Special cases: per-application overrides (language, code table, input type,
 // key sending mechanism), implemented in OpenKey.cpp. -1 means "use default".

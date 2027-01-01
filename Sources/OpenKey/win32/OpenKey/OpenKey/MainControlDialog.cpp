@@ -152,12 +152,6 @@ void MainControlDialog::initDialog() {
     checkAllowOtherLanguages = GetDlgItem(hTabPage1, IDC_CHECK_OTHER_LANGUAGES);
     createToolTip(checkAllowOtherLanguages, IDS_STRING_OTHER_LANGUAGES);
 
-    checkSmartSwitchKey = GetDlgItem(hTabPage1, IDC_CHECK_SMART_SWITCH_KEY);
-    createToolTip(checkSmartSwitchKey, IDS_STRING_SMART_SWITCH_KEY);
-
-    checkRememberTableCode = GetDlgItem(hTabPage1, IDC_CHECK_SMART_SWITCH_CODE);
-    createToolTip(checkRememberTableCode, IDS_STRING_REMEMBER_TABLE_CODE);
-
     checkQuickTelex = GetDlgItem(hTabPage1, IDC_CHECK_QUICK_TELEX);
     createToolTip(checkQuickTelex, IDS_STRING_QUICK_TELEX);
 
@@ -219,7 +213,9 @@ void MainControlDialog::initDialog() {
     createToolTip(checkCreateDesktopShortcut, IDS_STRING_CREATE_DESKTOP);
 
     checkModernIcon = GetDlgItem(hTabPage3, IDC_CHECK_MODERN_ICON);
-    createToolTip(checkModernIcon, IDS_STRING_MODERN_ICON);
+    createToolTip(checkModernIcon, L"Bật biểu tượng tray tự vẽ theo màu bạn chọn (bấm nút bút chì để tùy chỉnh)");
+    btnTrayCustom = GetDlgItem(hTabPage3, IDC_BUTTON_TRAY_ICON_CUSTOM);
+    createToolTip(btnTrayCustom, L"Tùy chỉnh màu nền & màu viền cho biểu tượng V / E ở khay hệ thống");
 
     checkFixChromium = GetDlgItem(hTabPage3, IDC_CHECK_FIX_CHROMIUM);
     createToolTip(checkFixChromium, IDS_STRING_FIX_CHROMIUM);
@@ -246,6 +242,12 @@ void MainControlDialog::initDialog() {
 
     btnSpecialCases = GetDlgItem(hTabPage3, IDC_BUTTON_SPECIAL_CASES);
     createToolTip(btnSpecialCases, L"Cấu hình \"Trường hợp đặc biệt\" cho từng ứng dụng");
+
+    checkSpecialCases = GetDlgItem(hTabPage3, IDC_CHECK_SPECIAL_CASES);
+    createToolTip(checkSpecialCases, L"Bật/tắt tính năng \"Trường hợp đặc biệt\" (quy tắc riêng cho từng ứng dụng)");
+
+    checkRememberTableCode = GetDlgItem(hTabPage3, IDC_CHECK_SMART_SWITCH_CODE);
+    createToolTip(checkRememberTableCode, L"Khi đổi Bảng mã trong lúc dùng một ứng dụng, tự lưu bảng mã đó thành một trường hợp đặc biệt cho ứng dụng ấy");
 
     layoutAll();
     fillData();
@@ -438,31 +440,29 @@ void MainControlDialog::layoutGeneralPage() {
 
     const int c1 = Layout::COL1_X, c2 = Layout::COL2_X;
     const int w1 = Layout::COL1_W, w2 = Layout::COL2_W;
-    const int rows1[6] = { 2, 30, 58, 86, 114, 142 };
+    const int rows1[5] = { 4, 32, 60, 88, 116 };
     // left column, first section
-    moveCtrl(checkSpelling,             c1, rows1[0], w1, Layout::ROW_H);
+    moveCtrl(checkSpelling,               c1, rows1[0], w1, Layout::ROW_H);
     moveCtrl(checkRestoreIfWrongSpelling, c1, rows1[1], w1, Layout::ROW_H);
-    moveCtrl(checkTempOffSpelling,      c1, rows1[2], w1, Layout::ROW_H);
-    moveCtrl(checkModernOrthorgraphy,   c1, rows1[3], w1, Layout::ROW_H);
-    moveCtrl(checkAllowZWJF,            c1, rows1[4], w1, Layout::ROW_H);
-    moveCtrl(checkCapsFirstChar,        c1, rows1[5], w1, Layout::ROW_H);
+    moveCtrl(checkTempOffSpelling,        c1, rows1[2], w1, Layout::ROW_H);
+    moveCtrl(checkModernOrthorgraphy,     c1, rows1[3], w1, Layout::ROW_H);
+    moveCtrl(checkAllowZWJF,              c1, rows1[4], w1, Layout::ROW_H);
     // right column, first section
-    moveCtrl(checkTempOffOpenKey,       c2, rows1[0], w2, Layout::ROW_H);
-    moveCtrl(checkFixRecommendBrowser,  c2, rows1[1], w2, Layout::ROW_H);
-    moveCtrl(checkAllowOtherLanguages,  c2, rows1[2], w2, Layout::ROW_H);
-    moveCtrl(checkSmartSwitchKey,       c2, rows1[3], w2, Layout::ROW_H);
-    moveCtrl(checkRememberTableCode,    c2, rows1[4], w2, Layout::ROW_H);
-    moveCtrl(checkQuickTelex,           c2, rows1[5], w2, Layout::ROW_H);
+    moveCtrl(checkCapsFirstChar,          c2, rows1[0], w2, Layout::ROW_H);
+    moveCtrl(checkTempOffOpenKey,         c2, rows1[1], w2, Layout::ROW_H);
+    moveCtrl(checkFixRecommendBrowser,    c2, rows1[2], w2, Layout::ROW_H);
+    moveCtrl(checkAllowOtherLanguages,    c2, rows1[3], w2, Layout::ROW_H);
+    moveCtrl(checkQuickTelex,             c2, rows1[4], w2, Layout::ROW_H);
 
-    pageDecor[0].dividers.push_back(RECT{ S(8), S(170), S(Layout::PAGE_W - 8), S(171) });
+    pageDecor[0].dividers.push_back(RECT{ S(8), S(154), S(Layout::PAGE_W - 8), S(155) });
 
-    const int rows2[3] = { 176, 204, 232 };
+    const int rows2[3] = { 168, 196, 224 };
     moveCtrl(checkUseMacro,              c1, rows2[0], w1, Layout::ROW_H);
     moveCtrl(checkUseMacroInEnglish,     c1, rows2[1], w1, Layout::ROW_H);
     moveCtrl(checkMacroAutoCaps,         c1, rows2[2], w1, Layout::ROW_H);
     moveCtrl(checkQuickStartConsonant,   c2, rows2[0], w2, Layout::ROW_H);
     moveCtrl(checkQuickEndConsonant,     c2, rows2[1], w2, Layout::ROW_H);
-    moveCtrl(GetDlgItem(hTabPage1, IDC_BUTTON_MACRO_TABLE), c2, 226, 132, 30);
+    moveCtrl(GetDlgItem(hTabPage1, IDC_BUTTON_MACRO_TABLE), c2, 218, 132, 30);
 }
 
 void MainControlDialog::layoutHotkeyPage() {
@@ -520,7 +520,9 @@ void MainControlDialog::layoutSystemPage() {
     moveCtrl(checkShowOnStartup,         c1, leftRows[2], w1, Layout::ROW_H);
     moveCtrl(checkCreateDesktopShortcut, c1, leftRows[3], w1, Layout::ROW_H);
     const int rightRows[5] = { 2, 30, 58, 86, 114 };
-    moveCtrl(checkModernIcon,            c2, rightRows[0], w2, Layout::ROW_H);
+    // "Tùy chỉnh Tray icon" checkbox + pencil button share row 0
+    moveCtrl(checkModernIcon,            c2, rightRows[0], 180, Layout::ROW_H);
+    moveCtrl(btnTrayCustom,              c2 + 184, 0, 30, 26);
     moveCtrl(checkFixChromium,           c2, rightRows[1], w2, Layout::ROW_H);
     moveCtrl(checkSupportMetroApp,       c2, rightRows[2], w2, Layout::ROW_H);
     moveCtrl(checkUseClipboard,          c2, rightRows[3], w2, Layout::ROW_H);
@@ -530,15 +532,16 @@ void MainControlDialog::layoutSystemPage() {
     HWND lblTheme = findStatic(hTabPage3, L"Chế độ màu:");
     moveCtrl(lblTheme, c1, 116, 70, 30);
     moveCtrl(comboThemeMode, 84, 116, 180, 30);
+    // remember code table checkbox (left column row 5)
+    moveCtrl(checkRememberTableCode, c1, 150, w1, Layout::ROW_H);
 
-    // "Trường hợp đặc biệt" row (right column)
-    HWND lblSpecial = findStatic(hTabPage3, L"Trường hợp đặc biệt:");
-    moveCtrl(lblSpecial, c2 + 28, 144, 152, 30);
+    // "Trường hợp đặc biệt" checkbox + three-dot button (right column row 5)
+    moveCtrl(checkSpecialCases, c2, 144, 190, 30);
     moveCtrl(btnSpecialCases, 484, 144, 40, 30);
 
-    pageDecor[2].dividers.push_back(RECT{ S(8), S(184), S(Layout::PAGE_W - 8), S(185) });
+    pageDecor[2].dividers.push_back(RECT{ S(8), S(186), S(Layout::PAGE_W - 8), S(187) });
     HWND lblUpdate = findStatic(hTabPage3, L"Cập nhật");
-    moveCtrl(lblUpdate, 8, 190, 160, 18);
+    moveCtrl(lblUpdate, 8, 192, 160, 18);
     moveCtrl(checkCheckNewVersion, c1, 214, w1, Layout::ROW_H);
     moveCtrl(hUpdateButton, c2, 210, 150, 30);
 }
@@ -613,7 +616,7 @@ void MainControlDialog::drawMain(HDC hdc, const RECT& clip) {
             UIStyle::fillRoundRect(mem, pill, S(8), p.hoverSoft, UIStyle::NO_COLOR);
         }
         RECT tr = { right - sz.cx, linkRect.top, right, linkRect.bottom };
-        UIStyle::drawText(mem, link, tr, linkHover ? p.accent : p.textSecondary, UIStyle::fontRegular(),
+        UIStyle::drawText(mem, link, tr, p.accent, UIStyle::fontRegular(),
             DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         if (linkHover) {
             RECT ul = { right - sz.cx, cy + sz.cy / 2 + S(1), right, cy + sz.cy / 2 + S(1) + S(1) };
@@ -799,6 +802,9 @@ INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
         case IDC_BUTTON_SPECIAL_CASES:
             if (HIWORD(wParam) == BN_CLICKED) AppDelegate::getInstance()->onSpecialCases();
             break;
+        case IDC_BUTTON_TRAY_ICON_CUSTOM:
+            if (HIWORD(wParam) == BN_CLICKED) AppDelegate::getInstance()->onTrayIconCustom();
+            break;
         default:
             if (HIWORD(wParam) == CBN_SELCHANGE) {
                 this->onComboBoxSelected((HWND)lParam, LOWORD(wParam));
@@ -917,7 +923,6 @@ void MainControlDialog::fillData() {
     SendMessage(checkAllowOtherLanguages, BM_SETCHECK, vOtherLanguage ? 1 : 0, 0);
     SendMessage(checkTempOffOpenKey, BM_SETCHECK, vTempOffOpenKey ? 1 : 0, 0);
 
-    SendMessage(checkSmartSwitchKey, BM_SETCHECK, vUseSmartSwitchKey ? 1 : 0, 0);
     SendMessage(checkCapsFirstChar, BM_SETCHECK, vUpperCaseFirstChar ? 1 : 0, 0);
     SendMessage(checkQuickTelex, BM_SETCHECK, vQuickTelex ? 1 : 0, 0);
     SendMessage(checkUseMacro, BM_SETCHECK, vUseMacro ? 1 : 0, 0);
@@ -932,6 +937,7 @@ void MainControlDialog::fillData() {
     SendMessage(checkFixChromium, BM_SETCHECK, vFixChromiumBrowser ? 1 : 0, 0);
 
     SendMessage(checkAutoExclude, BM_SETCHECK, vAutoExcludeOnEnglish ? 1 : 0, 0);
+    SendMessage(checkSpecialCases, BM_SETCHECK, vSpecialCasesEnabled ? 1 : 0, 0);
 
     // colour mode: index 0 = follow Windows (vDarkMode 2), 1 = light (0), 2 = dark (1)
     {
@@ -945,8 +951,15 @@ void MainControlDialog::fillData() {
     EnableWindow(checkAllowZWJF, vCheckSpelling);
     EnableWindow(checkTempOffSpelling, vCheckSpelling);
     EnableWindow(checkFixChromium, vFixRecommendBrowser);
+    updateSpecialDependents();
 
     updateHotkeySummary();
+}
+
+void MainControlDialog::updateSpecialDependents() {
+    const BOOL enabled = vSpecialCasesEnabled ? TRUE : FALSE;
+    if (checkAutoExclude) EnableWindow(checkAutoExclude, enabled);
+    if (checkRememberTableCode) EnableWindow(checkRememberTableCode, enabled);
 }
 
 void MainControlDialog::applyTheme() {
@@ -994,9 +1007,9 @@ void MainControlDialog::onComboBoxSelected(const HWND& hCombobox, const int& com
     }
     else if (hCombobox == comboBoxTableCode) {
         APP_SET_DATA(vCodeTable, (int)SendMessage(hCombobox, CB_GETCURSEL, 0, 0));
-        if (vRememberCode) {
-            setAppInputMethodStatus(OpenKeyHelper::getFrontMostAppExecuteName(), vLanguage | (vCodeTable << 1));
-            saveSmartSwitchKeyData();
+        if (vSpecialCasesEnabled && vRememberCode) {
+            // remember the chosen code table as a special case of the last app
+            rememberCodeForLastApp(vCodeTable);
         }
     }
     else if (hCombobox == comboThemeMode) {
@@ -1118,10 +1131,6 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
         APP_SET_DATA(vSendKeyStepByStep, val ? 0 : 1);
     }
-    else if (hWnd == checkSmartSwitchKey) {
-        val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
-        APP_SET_DATA(vUseSmartSwitchKey, val ? 1 : 0);
-    }
     else if (hWnd == checkCapsFirstChar) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
         APP_SET_DATA(vUpperCaseFirstChar, val ? 1 : 0);
@@ -1201,6 +1210,11 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
     else if (hWnd == checkAutoExclude) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
         APP_SET_DATA(vAutoExcludeOnEnglish, val ? 1 : 0);
+    }
+    else if (hWnd == checkSpecialCases) {
+        val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
+        APP_SET_DATA(vSpecialCasesEnabled, val ? 1 : 0);
+        updateSpecialDependents();
     }
     SystemTrayHelper::updateData();
 }

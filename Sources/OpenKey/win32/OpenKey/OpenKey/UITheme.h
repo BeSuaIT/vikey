@@ -1,4 +1,4 @@
-/*----------------------------------------------------------
+﻿/*----------------------------------------------------------
 ViKey - Bộ gõ Tiếng Việt nguồn mở (fork từ OpenKey)
 
 Light / dark theme helper for the Win32 dialogs (Windows 10 1809+).

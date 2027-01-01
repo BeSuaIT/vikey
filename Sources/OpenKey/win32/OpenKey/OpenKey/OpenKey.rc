@@ -130,19 +130,15 @@ BEGIN
     CONTROL         "Cho phép ""z w j f"" làm phụ âm đầu",IDC_CHECK_ALLOW_ZJWF,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,72,150,11
     CONTROL         "Viết hoa chữ cái đầu câu",IDC_CHECK_CAPS_FIRST_CHAR,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,85,150,11
-    CONTROL         "Tạm tắt OpenKey bằng phím Alt",IDC_CHECK_TEMP_OFF_OPEN_KEY,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,20,150,11
-    CONTROL         "Sửa lỗi gợi ý (trình duyệt, Excel)",IDC_CHECK_FIX_RECOMMEND_BROWSER,
+    CONTROL         "Tạm tắt ViKey bằng phím Alt",IDC_CHECK_TEMP_OFF_OPEN_KEY,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,33,150,11
-    CONTROL         "Cho phép gõ trong ngôn ngữ khác",IDC_CHECK_OTHER_LANGUAGES,
+    CONTROL         "Sửa lỗi gợi ý (trình duyệt, Excel)",IDC_CHECK_FIX_RECOMMEND_BROWSER,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,46,150,11
-    CONTROL         "Tự ghi nhớ chế độ Việt/Anh theo ứng dụng",IDC_CHECK_SMART_SWITCH_KEY,
+    CONTROL         "Cho phép gõ trong ngôn ngữ khác",IDC_CHECK_OTHER_LANGUAGES,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,59,150,11
-    CONTROL         "Tự ghi nhớ bảng mã theo ứng dụng",IDC_CHECK_SMART_SWITCH_CODE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,72,150,11
     CONTROL         "Gõ nhanh (cc=ch, gg=gi, nn=ng,...)",IDC_CHECK_QUICK_TELEX,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,85,150,11
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,72,150,11
     CONTROL         "Cho phép gõ tắt",IDC_CHECK_USE_MACRO,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,119,150,11
     CONTROL         "Gõ tắt cả khi tắt gõ tiếng Việt",IDC_CHECK_USE_MACRO_IN_ENGLISH,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,132,150,11
@@ -193,8 +189,11 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,62,150,11
     LTEXT           "Chế độ màu:",IDC_STATIC,18,90,50,11
     CONTROL         "",IDC_COMBO_THEME_MODE,"ViKeyDropdown",WS_TABSTOP,80,86,110,24
-    CONTROL         "Dùng biểu tượng hiện đại (Windows 10)",IDC_CHECK_MODERN_ICON,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,20,150,11
+    CONTROL         "Tự ghi nhớ bảng mã theo ứng dụng",IDC_CHECK_SMART_SWITCH_CODE,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,116,150,11
+    CONTROL         "Tùy chỉnh Tray icon",IDC_CHECK_MODERN_ICON,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,20,110,11
+    PUSHBUTTON      "",IDC_BUTTON_TRAY_ICON_CUSTOM,290,18,20,14
     CONTROL         "Sửa lỗi trên Chromium (beta)",IDC_CHECK_FIX_CHROMIUM,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,34,150,11
     CONTROL         "Hỗ trợ ứng dụng Metro",IDC_CHECK_SUPPORT_METRO_APP,
@@ -203,7 +202,8 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,62,150,11
     CONTROL         "Loại trừ ứng dụng tự động",IDC_CHECK_AUTO_EXCLUDE,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,76,150,11
-    LTEXT           "Trường hợp đặc biệt:",IDC_STATIC,210,94,80,11
+    CONTROL         "Trường hợp đặc biệt",IDC_CHECK_SPECIAL_CASES,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,94,120,11
     PUSHBUTTON      "…",IDC_BUTTON_SPECIAL_CASES,300,88,32,28
     LTEXT           "Cập nhật",IDC_STATIC,14,126,80,11
     CONTROL         "Kiểm tra cập nhật lúc khởi động",IDC_CHECK_CHECK_UPDATE,
@@ -239,6 +239,22 @@ BEGIN
     LTEXT           "Cơ chế",IDC_STATIC,290,136,60,10
     LISTBOX         IDC_LIST_SPECIAL_APPS,10,148,280,90,LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
     DEFPUSHBUTTON   "Đóng",IDC_BUTTON_SPECIAL_CLOSE,246,226,48,16
+END
+
+IDD_DIALOG_TRAY_ICON DIALOGEX 0, 0, 260, 160
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN
+CAPTION "Tùy chỉnh Tray icon - ViKey"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    CONTROL         "Màu tô",IDC_CHECK_TRAY_E_FILL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,10,60,12
+    PUSHBUTTON      "",IDC_BUTTON_TRAY_E_FILL_COLOR,30,10,24,14
+    CONTROL         "Màu viền",IDC_CHECK_TRAY_E_BORDER,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,10,30,60,12
+    PUSHBUTTON      "",IDC_BUTTON_TRAY_E_BORDER_COLOR,30,30,24,14
+    CONTROL         "Màu tô",IDC_CHECK_TRAY_V_FILL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,100,10,60,12
+    PUSHBUTTON      "",IDC_BUTTON_TRAY_V_FILL_COLOR,120,10,24,14
+    CONTROL         "Màu viền",IDC_CHECK_TRAY_V_BORDER,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,100,30,60,12
+    PUSHBUTTON      "",IDC_BUTTON_TRAY_V_BORDER_COLOR,120,30,24,14
+    DEFPUSHBUTTON   "Đóng",IDC_BUTTON_TRAY_CLOSE,190,130,50,16
 END
 
 IDD_DIALOG_MACRO DIALOGEX 0, 0, 380, 232
@@ -451,7 +467,7 @@ END
 
 STRINGTABLE
 BEGIN
-    IDS_APP_TITLE           "OpenKey"
+    IDS_APP_TITLE           "ViKey"
     IDS_TRAY_TITLE          "Bấm vào đây để bật gõ Tiếng Việt"
     IDS_TRAY_TITLE_2        "Bấm vào đây để tắt gõ Tiếng Việt"
     IDS_STRING_CONVERT_COMPLETED 
@@ -479,19 +495,19 @@ BEGIN
     IDS_STRING_CAPS_FIRST_CHAR 
                             "Tự động viết hoa sau dấu chấm ngắt câu và sau khi xuống dòng"
     IDS_STRING_SMART_SWITCH_KEY 
-                            "Bạn đang sử dụng Chrome và dùng chế độ gõ Tiếng Việt, bạn chuyển qua Command Prompt và chuyển chế độ gõ qua Tiếng Anh, OpenKey sẽ tự ghi nhớ thao tác cho bạn, khi bạn chuyển về lại Chrome, OpenKey sẽ tự chuyển sang chế độ Tiếng Việt, sau đó nếu lại quay lại Command Prompt, OpenKey cũng sẽ tự đổi qua chế độ Tiếng Anh"
+                            "Bạn đang sử dụng Chrome và dùng chế độ gõ Tiếng Việt, bạn chuyển qua Command Prompt và chuyển chế độ gõ qua Tiếng Anh, ViKey sẽ tự ghi nhớ thao tác cho bạn, khi bạn chuyển về lại Chrome, ViKey sẽ tự chuyển sang chế độ Tiếng Việt, sau đó nếu lại quay lại Command Prompt, ViKey cũng sẽ tự đổi qua chế độ Tiếng Anh"
     IDS_STRING_SUPPORT_METRO 
                             "Hỗ trợ các ứng dụng Metro như Facebook Messenger, Instargram,..."
-    IDS_STRING_RUN_ON_STARTUP "Tự chạy OpenKey khi khởi động Windows"
-    IDS_STRING_SHOW_ON_STARTUP "Hiện bảng điều khiển mỗi lần chạy OpenKey"
+    IDS_STRING_RUN_ON_STARTUP "Tự chạy ViKey khi khởi động Windows"
+    IDS_STRING_SHOW_ON_STARTUP "Hiện bảng điều khiển mỗi lần chạy ViKey"
     IDS_STRING_CREATE_DESKTOP 
-                            "Tạo biểu tượng OpenKey ở Desktop để có thể tìm thấy nhanh khi cần thiết"
-    IDS_STRING_RUN_AS_ADMIN "Khởi động lại OpenKey với quyền Admin để có thể gõ được tiếng Việt trong game, bạn sẽ được yêu cầu khởi động lại chương trình OpenKey"
-    IDS_STRING_CHECK_UPDATE "Kiểm tra bản mới mỗi lần khởi động OpenKey"
+                            "Tạo biểu tượng ViKey ở Desktop để có thể tìm thấy nhanh khi cần thiết"
+    IDS_STRING_RUN_AS_ADMIN "Khởi động lại ViKey với quyền Admin để có thể gõ được tiếng Việt trong game, bạn sẽ được yêu cầu khởi động lại chương trình ViKey"
+    IDS_STRING_CHECK_UPDATE "Kiểm tra bản mới mỗi lần khởi động ViKey"
     IDS_STRING_REMEMBER_TABLE_CODE 
-                            "OpenKey sẽ tự động ghi nhớ bạn đã dùng bảng mã nào cho ứng dụng nào, để lần sau khi chuyển qua ứng dụng đó, OpenKey sẽ tự động chuyển sang bảng mã đó cho bạn. Rất thích hợp cho các ứng dụng kỹ thuật như Photoshop, CAD,..."
+                            "ViKey sẽ tự động ghi nhớ bạn đã dùng bảng mã nào cho ứng dụng nào, để lần sau khi chuyển qua ứng dụng đó, ViKey sẽ tự động chuyển sang bảng mã đó cho bạn. Rất thích hợp cho các ứng dụng kỹ thuật như Photoshop, CAD,..."
     IDS_STRING_TEMP_OFF_OPENKEY 
-                            "Bằng cách bấm phím Alt, OpenKey sẽ tạm ngừng hoạt động cho tới khi bạn gõ 1 từ mới."
+                            "Bằng cách bấm phím Alt, ViKey sẽ tạm ngừng hoạt động cho tới khi bạn gõ 1 từ mới."
 END
 
 STRINGTABLE

@@ -14,6 +14,7 @@ redistribute your new version, it MUST be open source.
 #include "AppDelegate.h"
 #include "ViDropdown.h"
 #include "SpecialCasesDialog.h"
+#include "TrayIconDialog.h"
 
 static AppDelegate* _instance;
 
@@ -50,8 +51,18 @@ int vSupportMetroApp = 1;
 int vCreateDesktopShortcut = 0;
 int vRunAsAdmin = 0;
 int vCheckNewVersion = 0;
-int vDarkMode = 0;              // dark UI (0 = light, 1 = dark)
-int vAutoExcludeOnEnglish = 0;  // auto add app to exclusion list when switching to English
+int vDarkMode = 0;              // UI colour mode (0 = light, 1 = dark, 2 = follow Windows)
+int vAutoExcludeOnEnglish = 0;  // auto add app to the special cases list when switching to English
+int vSpecialCasesEnabled = 1;   // master switch for the "Trường hợp đặc biệt" feature
+// custom tray icon colours (COLORREF values stored in the registry as DWORD)
+int vTrayIconEFillOn = 1;
+int vTrayIconEFillColor = RGB(255, 255, 255);
+int vTrayIconEBorderOn = 1;
+int vTrayIconEBorderColor = RGB(0, 102, 204);
+int vTrayIconVFillOn = 1;
+int vTrayIconVFillColor = RGB(255, 255, 255);
+int vTrayIconVBorderOn = 1;
+int vTrayIconVBorderColor = RGB(224, 38, 138);
 //beta feature
 int vFixChromiumBrowser = 0; //new on version 2.0
 
@@ -60,7 +71,8 @@ bool AppDelegate::isDialogMsg(MSG & msg) const {
 		(macroDialog != NULL && IsDialogMessage(macroDialog->getHwnd(), &msg)) || 
 		(convertDialog != NULL && IsDialogMessage(convertDialog->getHwnd(), &msg)) || 
 		(aboutDialog != NULL && IsDialogMessage(aboutDialog->getHwnd(), &msg)) ||
-		(specialCasesDialog != NULL && IsDialogMessage(specialCasesDialog->getHwnd(), &msg));
+		(specialCasesDialog != NULL && IsDialogMessage(specialCasesDialog->getHwnd(), &msg)) ||
+		(trayIconDialog != NULL && IsDialogMessage(trayIconDialog->getHwnd(), &msg));
 }
 
 void AppDelegate::checkUpdate() {
@@ -68,13 +80,13 @@ void AppDelegate::checkUpdate() {
 	if (OpenKeyManager::checkUpdate(newVersion)) {
 		WCHAR msg[256];
 		wsprintf(msg,
-			TEXT("OpenKey Có phiên bản mới (%s), bạn có muốn cập nhật không?"),
+			TEXT("ViKey có phiên bản mới (%s), bạn có muốn cập nhật không?"),
 			utf8ToWideString(newVersion).c_str());
 
 		int msgboxID = MessageBox(
 			0,
 			msg,
-			_T("OpenKey Update"),
+			_T("ViKey Update"),
 			MB_ICONEXCLAMATION | MB_YESNO
 		);
 		if (msgboxID == IDYES) {
@@ -167,6 +179,9 @@ void AppDelegate::closeDialog(BaseDialog * dialog) {
 	} else if (specialCasesDialog == dialog) {
 		delete specialCasesDialog;
 		specialCasesDialog = NULL;
+	} else if (trayIconDialog == dialog) {
+		delete trayIconDialog;
+		trayIconDialog = NULL;
 	}
 }
 
@@ -283,13 +298,22 @@ void AppDelegate::onSpecialCases() {
 	}
 }
 
+void AppDelegate::onTrayIconCustom() {
+	if (trayIconDialog == NULL) {
+		trayIconDialog = new TrayIconDialog(hInstance, IDD_DIALOG_TRAY_ICON);
+		trayIconDialog->show();
+	} else {
+		trayIconDialog->bringOnTop();
+	}
+}
+
 void AppDelegate::onQuickConvert() {
 	if (OpenKeyHelper::quickConvert()) {
 		//alert when complete
 		if (!convertToolDontAlertWhenCompleted) {
 			TCHAR msg[256];
 			LoadString(hInstance, IDS_STRING_CONVERT_COMPLETED, msg, 256);
-			MessageBox(NULL, msg, _T("OpenKey"), MB_OK);
+			MessageBox(NULL, msg, _T("ViKey"), MB_OK);
 		}
 	}
 }

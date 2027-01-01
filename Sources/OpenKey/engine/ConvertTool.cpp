@@ -48,6 +48,28 @@ static Uint16 getUnicodeCompoundMarkIndex(const Uint16& mark) {
     return 0;
 }
 
+// Appends a code-table value to the output. Legacy two-character tables (VNI,
+// CP 1258, BK HCM 2, Vietware X) pack the two bytes as low word / high word.
+static void appendTarget(vector<wchar_t>& out, Uint16 target, int code) {
+    if (code == 3) { //Unicode Compound
+        if ((target >> 13) > 0) {
+            out.push_back((wchar_t)(target & 0x1FFF));
+            out.push_back((wchar_t)_unicodeCompoundMark[(target >> 13) - 1]);
+        } else {
+            out.push_back((wchar_t)target);
+        }
+    } else if (IS_LEGACY_DOUBLE_CODE(code)) {
+        if (HIBYTE(target) > 32) {
+            out.push_back((wchar_t)(Uint8)target);
+            out.push_back((wchar_t)(target >> 8));
+        } else {
+            out.push_back((wchar_t)(Uint8)target);
+        }
+    } else {
+        out.push_back((wchar_t)target);
+    }
+}
+
 string convertUtil(const string& sourceString) {
     wstring data = utf8ToWideString(sourceString);
     Uint16 t = 0, target;
@@ -67,6 +89,8 @@ string convertUtil(const string& sourceString) {
             switch (convertToolFromCode) {
                 case 2: //VNI
                 case 4: //1258
+                case 8: //BK HCM 2
+                case 9: //Vietware X
                     t = (Uint16)data[i] | (data[i+1] << 8);
                     p = 1;
                     break;
@@ -104,23 +128,7 @@ string convertUtil(const string& sourceString) {
                     }
                 }
                 
-                if (convertToolToCode == 0 || convertToolToCode == 1) { //Unicode
-                    _temp.push_back(target);
-                } else if (convertToolToCode == 2 || convertToolToCode == 4) { //VNI, VN Locale 1258
-                    if (HIBYTE(target) > 32) {
-                        _temp.push_back((Uint8)target);
-                        _temp.push_back(target>>8);
-                    } else {
-                        _temp.push_back((Uint8)target);
-                    }
-                } else if (convertToolToCode == 3) { //Unicode Compound
-                    if ((target >> 13) > 0) {
-                        _temp.push_back(target & 0x1FFF);
-                        _temp.push_back(_unicodeCompoundMark[(target>>13) - 1]);
-                    } else {
-                        _temp.push_back(target);
-                    }
-                }
+                appendTarget(_temp, target, convertToolToCode);
                 shouldUpperCase = false;
                 hasBreak = false;
                 continue;
@@ -147,7 +155,7 @@ string convertUtil(const string& sourceString) {
                 }
             }
             
-            _temp.push_back(target);
+            appendTarget(_temp, target, convertToolToCode);
             shouldUpperCase = false;
             hasBreak = false;
             continue;

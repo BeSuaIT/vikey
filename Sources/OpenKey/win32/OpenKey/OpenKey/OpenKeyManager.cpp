@@ -17,15 +17,22 @@ redistribute your new version, it MUST be open source.
 static vector<LPCTSTR> _inputType = {
 	_T("Telex"),
 	_T("VNI"),
-	_T("Simple Telex"),
+	_T("Telex đơn giản"),
+	_T("Telex đơn giản 2"),
 };
 
 static vector<LPCTSTR> _tableCode = {
 	_T("Unicode"),
 	_T("TCVN3 (ABC)"),
 	_T("VNI Windows"),
-	_T("Unicode Tổ hợp"),
-	_T("Vietnamese Locale CP 1258")
+	_T("Unicode tổ hợp"),
+	_T("Vietnamese Locale CP 1258"),
+	_T("VISCII"),
+	_T("VPS"),
+	_T("BK HCM 1"),
+	_T("BK HCM 2"),
+	_T("Vietware X"),
+	_T("Vietware F"),
 };
 
 /*-----------------------------------------------------------------------*/

@@ -63,6 +63,7 @@
 #define IDD_DIALOG_OLD                  148
 #define IDD_DIALOG_TAB_EXCLUDE          150
 #define IDD_DIALOG_SPECIAL_CASES        151
+#define IDD_DIALOG_TRAY_ICON            152
 #define IDS_STRING_OTHER_LANGUAGES		150
 #define IDC_COMBO1                      1000
 #define IDC_COMBO_INPUT_TYPE            1000
@@ -214,6 +215,17 @@
 #define IDC_COMBO_SPECIAL_MECH          1100
 #define IDC_BUTTON_SPECIAL_ADD          1101
 #define IDC_BUTTON_SPECIAL_REMOVE       1102
+#define IDC_BUTTON_TRAY_ICON_CUSTOM     1104
+#define IDC_CHECK_SPECIAL_CASES         1105
+#define IDC_CHECK_TRAY_E_FILL           1106
+#define IDC_BUTTON_TRAY_E_FILL_COLOR    1107
+#define IDC_CHECK_TRAY_E_BORDER         1108
+#define IDC_BUTTON_TRAY_E_BORDER_COLOR  1109
+#define IDC_CHECK_TRAY_V_FILL           1110
+#define IDC_BUTTON_TRAY_V_FILL_COLOR    1111
+#define IDC_CHECK_TRAY_V_BORDER         1112
+#define IDC_BUTTON_TRAY_V_BORDER_COLOR  1113
+#define IDC_BUTTON_TRAY_CLOSE           1114
 #define IDC_STATIC                      -1
 
 // Next default values for new objects

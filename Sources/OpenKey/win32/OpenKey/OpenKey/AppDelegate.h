@@ -27,7 +27,7 @@ class BaseDialog;
 class AppDelegate {
 private:
 	HINSTANCE hInstance;
-	BaseDialog* mainDialog = NULL, *aboutDialog = NULL, *macroDialog = NULL, *convertDialog = NULL, *specialCasesDialog = NULL;
+	BaseDialog* mainDialog = NULL, *aboutDialog = NULL, *macroDialog = NULL, *convertDialog = NULL, *specialCasesDialog = NULL, *trayIconDialog = NULL;
 private:
 	bool isDialogMsg(MSG &msg) const;
 	void checkUpdate();
@@ -54,6 +54,7 @@ public: //event
 	void onTableCode(const int& code);
 	void onOverrideSettingsChanged();
 	void onSpecialCases();
+	void onTrayIconCustom();
 
 	void onControlPanel();
 	void onOpenKeyAbout();

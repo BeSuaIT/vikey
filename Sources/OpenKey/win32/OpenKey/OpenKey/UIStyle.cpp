@@ -1,4 +1,4 @@
-/*----------------------------------------------------------
+﻿/*----------------------------------------------------------
 ViKey - Bộ gõ Tiếng Việt nguồn mở (fork từ OpenKey)
 
 UIStyle: flat, rounded, anti-aliased look for the Win32 settings dialog.
@@ -282,6 +282,7 @@ ButtonVariant buttonVariant(int ctrlId) {
     case IDC_BUTTON_CONVERT_BUTTON:  // 1087: "Chuyển mã"
     case IDC_BUTTON_ABOUT_CLOSE:     // 1088: About dialog "Đóng"
     case IDC_BUTTON_SPECIAL_CLOSE:   // 1095: special cases dialog "Đóng"
+    case IDC_BUTTON_TRAY_CLOSE:      // 1114: tray icon dialog "Đóng"
         return ButtonPrimary;
     case IDBUTTON_EXIT:
         return ButtonDanger;
@@ -365,10 +366,8 @@ static void paintCheckOrRadio(HWND hwnd, HDC hdc, int kind, const CtlState& st, 
     drawText(hdc, text, tr, enabled ? p.text : p.textDisabled, fontRegular(),
         DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
     if (focused) {
-        SIZE ts = measureText(hdc, text, fontRegular());
-        RECT fr = { tr.left - scale(4), rc.top + scale(2), tr.left + ts.cx + scale(4), rc.bottom - scale(2) };
-        if (fr.right > rc.right) fr.right = rc.right;
-        fillRoundRect(hdc, fr, scale(4), NO_COLOR, p.accent, 1.0f * px);
+        RECT fr = { x - scale(3), y - scale(3), x + box + scale(3), y + box + scale(3) };
+        fillRoundRect(hdc, fr, scale(6), NO_COLOR, p.accent, 1.5f * px);
     }
 }
 
@@ -399,6 +398,23 @@ static void paintGroupBox(HWND hwnd, HDC hdc, bool onCard) {
 
 // Small vector icons for the icon-only buttons (three dots, refresh, browse, pick).
 static bool drawButtonIcon(HDC hdc, int ctrlId, const RECT& br, COLORREF color, float px) {
+    if (ctrlId == IDC_BUTTON_TRAY_ICON_CUSTOM) {
+        Graphics g(hdc);
+        g.SetSmoothingMode(SmoothingModeAntiAlias);
+        const float cx = (br.left + br.right) / 2.0f;
+        const float cy = (br.top + br.bottom) / 2.0f;
+        const Color col(255, GetRValue(color), GetGValue(color), GetBValue(color));
+        Pen pen(col, 1.6f * px);
+        pen.SetStartCap(LineCapRound);
+        pen.SetEndCap(LineCapRound);
+        pen.SetLineJoin(LineJoinRound);
+        // pencil body (diagonal) + short nib and cap strokes
+        g.DrawLine(&pen, cx - 2.8f * px, cy + 3.4f * px, cx + 3.6f * px, cy - 3.0f * px);
+        g.DrawLine(&pen, cx - 4.4f * px, cy + 4.8f * px, cx - 3.0f * px, cy + 3.4f * px);
+        g.DrawLine(&pen, cx - 4.4f * px, cy + 4.8f * px, cx - 2.6f * px, cy + 4.2f * px);
+        g.DrawLine(&pen, cx + 2.2f * px, cy - 4.6f * px, cx + 4.4f * px, cy - 2.4f * px);
+        return true;
+    }
     if (ctrlId != IDC_BUTTON_SPECIAL_CASES && ctrlId != IDC_BUTTON_SPECIAL_REFRESH &&
         ctrlId != IDC_BUTTON_SPECIAL_BROWSE && ctrlId != IDC_BUTTON_SPECIAL_PICK) {
         return false;
@@ -520,9 +536,23 @@ static void paintButton(HWND hwnd, HDC hdc, const CtlState& st, bool onCard) {
         const COLORREF bg = !enabled ? p.cardBg : (st.pressed ? p.buttonPressed : (st.hover ? p.buttonHover : p.buttonBg));
         const COLORREF border = !enabled ? p.cardBorder : (st.hover ? blendColor(p.buttonBorder, p.text, 0.25f) : p.buttonBorder);
         fillRoundRect(hdc, br, radius, bg, border, 1.0f * px);
-        const COLORREF tc = !enabled ? p.textDisabled : (variant == ButtonDanger ? p.danger : p.text);
-        if (!drawButtonIcon(hdc, GetDlgCtrlID(hwnd), br, tc, px)) {
-            drawText(hdc, text, br, tc, fontRegular(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+        const int cid = GetDlgCtrlID(hwnd);
+        const bool isSwatch = (cid == IDC_BUTTON_TRAY_E_FILL_COLOR || cid == IDC_BUTTON_TRAY_E_BORDER_COLOR ||
+            cid == IDC_BUTTON_TRAY_V_FILL_COLOR || cid == IDC_BUTTON_TRAY_V_BORDER_COLOR);
+        if (isSwatch) {
+            const DWORD_PTR prop = (DWORD_PTR)GetPropW(hwnd, L"ViColor");
+            COLORREF sw = prop ? (COLORREF)(prop - 1) : RGB(255, 255, 255);
+            if (!enabled) sw = blendColor(sw, p.cardBg, 0.55f);
+            RECT sr = br;
+            InflateRect(&sr, -scale(6), -scale(5));
+            if (sr.right > sr.left && sr.bottom > sr.top) {
+                fillRoundRect(hdc, sr, scale(5), sw, p.controlBorder, 1.0f * px);
+            }
+        } else {
+            const COLORREF tc = !enabled ? p.textDisabled : (variant == ButtonDanger ? p.danger : p.text);
+            if (!drawButtonIcon(hdc, cid, br, tc, px)) {
+                drawText(hdc, text, br, tc, fontRegular(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+            }
         }
         if (focused) {
             RECT fr = br;

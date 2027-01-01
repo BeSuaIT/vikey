@@ -1,4 +1,4 @@
-/*----------------------------------------------------------
+﻿/*----------------------------------------------------------
 ViKey - Bộ gõ Tiếng Việt nguồn mở (fork từ OpenKey)
 
 ViDropdown: flat, rounded drop-down control replacing the native Win32
@@ -49,8 +49,12 @@ static COLORREF blend(COLORREF a, COLORREF b, float t) {
 
 struct Field {
     std::vector<std::wstring> items;
+    std::vector<HICON> icons;        // not owned, parallel to items
+    std::vector<LPARAM> itemData;    // CB_GETITEMDATA / CB_SETITEMDATA
     int selected = -1;
     int hot = -1;
+    int scrollTop = 0;
+    int visibleRows = 0;
     bool open = false;
     bool hover = false;
     bool focused = false;
@@ -75,9 +79,23 @@ static int hitTestItem(Field* f, int y) {
     const int pad = rowPadPx();
     const int rowH = rowHeightPx();
     if (y < pad) return -1;
-    const int idx = (y - pad) / rowH;
+    const int row = (y - pad) / rowH;
+    const int vis = f->visibleRows > 0 ? f->visibleRows : (int)f->items.size();
+    if (row < 0 || row >= vis) return -1;
+    const int idx = f->scrollTop + row;
     if (idx < 0 || idx >= (int)f->items.size()) return -1;
     return idx;
+}
+
+static void ensureVisible(Field* f) {
+    if (!f || f->items.empty()) return;
+    const int n = (int)f->items.size();
+    const int vis = f->visibleRows > 0 ? f->visibleRows : n;
+    if (f->hot < f->scrollTop) f->scrollTop = f->hot;
+    if (f->hot >= f->scrollTop + vis) f->scrollTop = f->hot - vis + 1;
+    const int maxTop = std::max(0, n - vis);
+    if (f->scrollTop < 0) f->scrollTop = 0;
+    if (f->scrollTop > maxTop) f->scrollTop = maxTop;
 }
 
 static void drawChevron(HDC hdc, int cx, int cy, bool up, COLORREF color, float px) {
@@ -151,6 +169,16 @@ static void paintField(Field* f, HDC hdc) {
 
     const wchar_t* text = (f->selected >= 0 && f->selected < (int)f->items.size()) ? f->items[f->selected].c_str() : L"";
     RECT tr = { S(12), 0, w - S(36), h };
+    HICON selIcon = (f->selected >= 0 && f->selected < (int)f->icons.size()) ? f->icons[f->selected] : NULL;
+    if (selIcon) {
+        const int isz = S(16);
+        DrawIconEx(mem, S(10), (h - isz) / 2, selIcon, isz, isz, 0, NULL, DI_NORMAL);
+        tr.left = S(32);
+        if (!enabled) {
+            // indicate disabled state for the icon with a light alpha wash is overkill;
+            // the text colour change below is enough
+        }
+    }
     UIStyle::drawText(mem, text, tr, enabled ? p.text : p.textDisabled, UIStyle::fontRegular(),
         DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
 
@@ -184,14 +212,26 @@ static void paintPopup(PopupData* pd, HDC hdc) {
     const int padV = rowPadPx();
     const int padH = S(4);
     const int rowH = rowHeightPx();
-    for (int i = 0; i < (int)f->items.size(); i++) {
-        RECT row = { padH, padV + i * rowH, w - padH, padV + (i + 1) * rowH };
+    const int total = (int)f->items.size();
+    const int vis = (f->visibleRows > 0) ? f->visibleRows : total;
+    const bool hasScroll = (total > vis);
+    const int rowRight = w - padH - (hasScroll ? S(10) : 0);
+    for (int j = 0; j < vis; j++) {
+        const int i = f->scrollTop + j;
+        if (i < 0 || i >= total) break;
+        RECT row = { padH, padV + j * rowH, rowRight, padV + (j + 1) * rowH };
         const bool hot = (i == f->hot);
         const bool sel = (i == f->selected);
         if (hot) {
             UIStyle::fillRoundRect(mem, row, S(6), p.accentSoft, UIStyle::NO_COLOR);
         }
         RECT tr = { row.left + S(10), row.top, row.right - S(34), row.bottom };
+        HICON ic = (i < (int)f->icons.size()) ? f->icons[i] : NULL;
+        if (ic) {
+            const int isz = S(16);
+            DrawIconEx(mem, row.left + S(8), row.top + ((row.bottom - row.top) - isz) / 2, ic, isz, isz, 0, NULL, DI_NORMAL);
+            tr.left = row.left + S(30);
+        }
         const COLORREF tc = sel ? p.accent : p.text;
         UIStyle::drawText(mem, f->items[i].c_str(), tr, tc,
             sel ? UIStyle::fontSemibold() : UIStyle::fontRegular(),
@@ -199,6 +239,18 @@ static void paintPopup(PopupData* pd, HDC hdc) {
         if (sel) {
             drawCheck(mem, row.right - S(18), (row.top + row.bottom) / 2, p.accent, px);
         }
+    }
+    if (hasScroll) {
+        const int trackX = w - S(10);
+        RECT track = { trackX, padV, trackX + S(4), h - padV };
+        UIStyle::fillRoundRect(mem, track, S(2), p.hoverSoft, UIStyle::NO_COLOR);
+        const int trackH = track.bottom - track.top;
+        int thumbH = (int)((long long)trackH * vis / total);
+        if (thumbH < S(18)) thumbH = S(18);
+        const int maxScroll = total - vis;
+        const int thumbY = track.top + (maxScroll > 0 ? (trackH - thumbH) * f->scrollTop / maxScroll : 0);
+        RECT thumb = { trackX, thumbY, trackX + S(4), thumbY + thumbH };
+        UIStyle::fillRoundRect(mem, thumb, S(2), p.controlBorder, UIStyle::NO_COLOR);
     }
 
     BitBlt(hdc, 0, 0, w, h, mem, 0, 0, SRCCOPY);
@@ -242,18 +294,24 @@ static void openPopup(Field* f) {
 
     HDC hdc = GetDC(f->hwnd);
     int maxText = 0;
-    for (const auto& s : f->items) {
-        SIZE sz = UIStyle::measureText(hdc, s.c_str(), UIStyle::fontSemibold());
+    bool hasIcons = false;
+    for (size_t i = 0; i < f->items.size(); i++) {
+        SIZE sz = UIStyle::measureText(hdc, f->items[i].c_str(), UIStyle::fontSemibold());
         if (sz.cx > maxText) maxText = sz.cx;
+        if (i < f->icons.size() && f->icons[i]) hasIcons = true;
     }
     ReleaseDC(f->hwnd, hdc);
 
     RECT frc;
     GetWindowRect(f->hwnd, &frc);
     const int fieldW = frc.right - frc.left;
-    int w = std::max(fieldW, std::min(maxText + S(74), S(440)));
+    const int textPad = hasIcons ? S(96) : S(78);
+    int w = std::max(fieldW, std::min(maxText + textPad, S(500)));
     if (f->dropWidth > 0) w = std::max(w, f->dropWidth);
-    const int h = rowPadPx() * 2 + (int)f->items.size() * rowHeightPx();
+    const int total = (int)f->items.size();
+    const int maxVisible = 10;
+    f->visibleRows = std::min(total, maxVisible);
+    const int h = rowPadPx() * 2 + f->visibleRows * rowHeightPx();
 
     MONITORINFO mi = { sizeof(mi) };
     GetMonitorInfoW(MonitorFromWindow(f->hwnd, MONITOR_DEFAULTTONEAREST), &mi);
@@ -273,7 +331,9 @@ static void openPopup(Field* f) {
     if (!f->popup) return;
 
     f->open = true;
-    f->hot = (f->selected >= 0 && f->selected < (int)f->items.size()) ? f->selected : 0;
+    f->hot = (f->selected >= 0 && f->selected < total) ? f->selected : 0;
+    f->scrollTop = 0;
+    ensureVisible(f);
 
     // Rounded corners: DWM on Windows 11, region fallback on older systems.
     DWORD pref = 2; // DWMWCP_ROUND
@@ -333,16 +393,29 @@ static LRESULT CALLBACK PopupProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
     }
     case WM_LBUTTONDOWN: {
         if (pd && pd->field) {
+            Field* f = pd->field;
             const int x = GET_X_LPARAM(lParam);
             const int y = GET_Y_LPARAM(lParam);
             RECT rc;
             GetClientRect(hwnd, &rc);
             POINT pt = { x, y };
             if (PtInRect(&rc, pt)) {
-                const int idx = hitTestItem(pd->field, y);
-                if (idx >= 0) choose(pd->field, idx);
+                const int total = (int)f->items.size();
+                const bool hasScroll = total > f->visibleRows;
+                if (hasScroll && x >= rc.right - S(16)) {
+                    // click on the slim scroll indicator: page up / page down
+                    const int page = f->visibleRows > 0 ? f->visibleRows : 1;
+                    f->scrollTop += (y < (rc.top + rc.bottom) / 2) ? -page : page;
+                    const int maxTop = std::max(0, total - f->visibleRows);
+                    if (f->scrollTop < 0) f->scrollTop = 0;
+                    if (f->scrollTop > maxTop) f->scrollTop = maxTop;
+                    InvalidateRect(hwnd, NULL, FALSE);
+                    return 0;
+                }
+                const int idx = hitTestItem(f, y);
+                if (idx >= 0) choose(f, idx);
             }
-            closePopup(pd->field);
+            closePopup(f);
         }
         return 0;
     }
@@ -389,6 +462,7 @@ static void moveHot(Field* f, int delta) {
     hot = std::max(0, std::min(n - 1, hot));
     if (hot != f->hot) {
         f->hot = hot;
+        ensureVisible(f);
         invalidatePopup(f);
     }
 }
@@ -510,8 +584,8 @@ static LRESULT CALLBACK FieldProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             switch (wParam) {
             case VK_UP: moveHot(f, -1); return 0;
             case VK_DOWN: moveHot(f, 1); return 0;
-            case VK_HOME: if (n) { f->hot = 0; invalidatePopup(f); } return 0;
-            case VK_END: if (n) { f->hot = n - 1; invalidatePopup(f); } return 0;
+            case VK_HOME: if (n) { f->hot = 0; ensureVisible(f); invalidatePopup(f); } return 0;
+            case VK_END: if (n) { f->hot = n - 1; ensureVisible(f); invalidatePopup(f); } return 0;
             case VK_RETURN: {
                 const int hot = f->hot;
                 closePopup(f);
@@ -580,8 +654,31 @@ static LRESULT CALLBACK FieldProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
         const wchar_t* s = (const wchar_t*)lParam;
         if (!s) return CB_ERR;
         f->items.push_back(s);
+        f->icons.push_back(NULL);
+        f->itemData.push_back(0);
         InvalidateRect(hwnd, NULL, FALSE);
         return (LRESULT)(f->items.size() - 1);
+    }
+    case CB_GETITEMDATA: {
+        if (!f) return CB_ERR;
+        const int idx = (int)wParam;
+        if (idx < 0 || idx >= (int)f->itemData.size()) return CB_ERR;
+        return f->itemData[idx];
+    }
+    case CB_SETITEMDATA: {
+        if (!f) return CB_ERR;
+        const int idx = (int)wParam;
+        if (idx < 0 || idx >= (int)f->itemData.size()) return CB_ERR;
+        f->itemData[idx] = lParam;
+        return CB_OKAY;
+    }
+    case DDM_SETITEMICON: {
+        if (!f) return 0;
+        const int idx = (int)wParam;
+        if (idx < 0 || idx >= (int)f->icons.size()) return 0;
+        f->icons[idx] = (HICON)lParam;
+        InvalidateRect(hwnd, NULL, FALSE);
+        return 1;
     }
     case CB_GETCOUNT:
         return f ? (LRESULT)f->items.size() : 0;
@@ -599,6 +696,10 @@ static LRESULT CALLBACK FieldProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
         if (f) {
             closePopup(f);
             f->items.clear();
+            f->icons.clear();
+            f->itemData.clear();
+            f->scrollTop = 0;
+            f->visibleRows = 0;
             f->selected = -1;
             InvalidateRect(hwnd, NULL, FALSE);
         }

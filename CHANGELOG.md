@@ -12,6 +12,13 @@
 - Bỏ tab "Loại trừ" riêng; chuyển thành cửa sổ **Trường hợp đặc biệt** mở từ nút ba chấm (⋯) trong tab Hệ thống: chọn ứng dụng đang mở / chọn tệp .exe, đặt Tiếng Việt (Mặc định / Luôn Tắt / Luôn Bật), Bảng mã, Kiểu gõ, Cơ chế (Mặc định / Clipboard / Gửi phím), bảng danh sách có biểu tượng ứng dụng và nút Thêm / Xóa.
 - Engine áp dụng quy tắc "Trường hợp đặc biệt" khi chuyển ứng dụng và khôi phục thiết lập trước đó khi rời ứng dụng; tương thích và tự chuyển đổi danh sách loại trừ ứng dụng cũ (`excludedApps` → `specialCases`).
 - Chế độ màu "Theo hệ thống" tự đọc thiết lập Sáng/Tối của Windows.
+- Bổ sung bảng mã: **VISCII, VPS, BK HCM 1, BK HCM 2, Vietware X, Vietware F** (dùng được khi gõ, chuyển mã, menu tray và Trường hợp đặc biệt) và kiểu gõ **Telex đơn giản**, **Telex đơn giản 2**.
+- Vòng focus của checkbox/radio chuyển sang bao quanh ô tick (đồng bộ với mọi nút, kể cả "Kêu Beep").
+- Loại bỏ checkbox trùng "Tự ghi nhớ chế độ Việt/Anh theo ứng dụng" ở tab Cơ bản; chuyển "Tự ghi nhớ bảng mã theo ứng dụng" sang tab Hệ thống.
+- Tab Hệ thống có checkbox bật/tắt **Trường hợp đặc biệt**; khi tắt, hai tuỳ chọn "Loại trừ ứng dụng tự động" và "Tự ghi nhớ bảng mã theo ứng dụng" bị làm mờ. Khi bật: tự động thêm ứng dụng đang dùng vào danh sách Trường hợp đặc biệt (Luôn Tắt) lúc chuyển sang tiếng Anh; đổi Bảng mã trong ứng dụng sẽ tự lưu bảng mã đó thành một trường hợp đặc biệt cho ứng dụng vừa dùng.
+- Cửa sổ Trường hợp đặc biệt: danh sách chọn ứng dụng liệt kê đầy đủ tiến trình đang chạy kèm biểu tượng, tên mô tả và tên tệp .exe, có thanh cuộn; nút hồng tâm hoạt động theo kiểu kéo thả lên cửa sổ cần chọn (có khung highlight viền xanh).
+- Các chuỗi hiển thị "OpenKey" đổi thành "ViKey" (giữ nguyên hộp thoại Giới thiệu); liên kết github ở chân trang màu xanh accent.
+- Thay "Dùng biểu tượng hiện đại (Windows 10)" bằng **Tùy chỉnh Tray icon** kèm nút bút chì mở cửa sổ chọn màu nền / màu viền cho biểu tượng V và E, xem trước và cập nhật tray icon ngay lập tức.
 - Thay combobox mặc định bằng điều khiển dropdown tự vẽ: ô chọn bo góc, mũi tên nét mảnh, menu xổ xuống bo góc đồng bộ ở cả chế độ sáng/tối, có trạng thái hover, dấu tích mục đang chọn, hỗ trợ bàn phím và cuộn chuột.
 - Các ô nhập liệu (phím tắt, gõ tắt, chuyển mã...) được bo góc và đổi viền accent khi focus; danh sách gõ tắt, danh sách loại trừ cũng dùng khung bo góc thống nhất.
 

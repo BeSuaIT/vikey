@@ -1,4 +1,4 @@
-/*----------------------------------------------------------
+﻿/*----------------------------------------------------------
 ViKey - Bộ gõ Tiếng Việt nguồn mở (fork từ OpenKey)
 
 Copyright (C) 2019 Mai Vu Tuyen
@@ -48,14 +48,17 @@ private:
 	HWND checkModernOrthorgraphy, checkFixRecommendBrowser,
 		checkSpelling, checkRestoreIfWrongSpelling,
 		checkAllowZWJF, checkTempOffSpelling, checkQuickTelex, checkUseMacro, checkUseMacroInEnglish;
-	HWND checkSmartSwitchKey, checkCapsFirstChar, checkQuickStartConsonant, checkQuickEndConsonant;
-	HWND checkRememberTableCode, checkTempOffOpenKey, checkAllowOtherLanguages, checkMacroAutoCaps;
+	HWND checkCapsFirstChar, checkQuickStartConsonant, checkQuickEndConsonant;
+	HWND checkTempOffOpenKey, checkAllowOtherLanguages, checkMacroAutoCaps;
 	//"Hệ thống" tab
 	HWND checkShowOnStartup, checkRunWithWindows, checkCreateDesktopShortcut, checkRunAsAdmin,
 		checkCheckNewVersion, checkSupportMetroApp, checkUseClipboard, checkModernIcon, checkFixChromium;
 	HWND checkAutoExclude;
+	HWND checkSpecialCases;
+	HWND checkRememberTableCode;
 	HWND comboThemeMode;
 	HWND btnSpecialCases;
+	HWND btnTrayCustom;
 	HWND hUpdateButton;
 private:
 	void initDialog();
@@ -80,6 +83,7 @@ private:
 	void onCharacter(const HWND& hWnd, const UINT16& keyCode);
 	void setSwitchKeyText(const HWND& hWnd, const UINT16& keyCode);
 	void updateHotkeySummary();
+	void updateSpecialDependents();
 	void applyTheme();
 	void onUpdateButton();
 	void requestRestartAsAdmin();

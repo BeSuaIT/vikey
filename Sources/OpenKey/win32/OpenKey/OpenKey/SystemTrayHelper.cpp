@@ -13,24 +13,31 @@ redistribute your new version, it MUST be open source.
 -----------------------------------------------------------*/
 #include "SystemTrayHelper.h"
 #include "AppDelegate.h"
+#include "TrayIconPainter.h"
 
 #define WM_TRAYMESSAGE (WM_USER + 1)
 #define TRAY_ICONUID 100
 
 #define POPUP_VIET_ON_OFF 900
 #define POPUP_SPELLING 901
-#define POPUP_SMART_SWITCH 902
 #define POPUP_USE_MACRO 903
 
 #define POPUP_TELEX 910
 #define POPUP_VNI 911
 #define POPUP_SIMPLE_TELEX 912
+#define POPUP_SIMPLE_TELEX_2 913
 
 #define POPUP_UNICODE 930
 #define POPUP_TCVN3 931
 #define POPUP_VNI_WINDOWS 932
 #define POPUP_UNICODE_COMPOUND 933
 #define POPUP_VN_LOCALE_1258 934
+#define POPUP_VISCII 935
+#define POPUP_VPS 936
+#define POPUP_BK_HCM1 937
+#define POPUP_BK_HCM2 938
+#define POPUP_VIETWARE_X 939
+#define POPUP_VIETWARE_F 940
 
 #define POPUP_CONVERT_TOOL 980
 #define POPUP_QUICK_CONVERT 981
@@ -55,21 +62,27 @@ static NOTIFYICONDATA nid;
 map<UINT, LPCTSTR> menuData = {
 	{POPUP_VIET_ON_OFF, _T("Bật Tiếng Việt")},
 	{POPUP_SPELLING, _T("Bật kiểm tra chính tả")},
-	{POPUP_SMART_SWITCH, _T("Bật loại trừ ứng dụng thông minh")},
 	{POPUP_USE_MACRO, _T("Bật gõ tắt")},
 	{POPUP_TELEX, _T("Kiểu gõ Telex")},
 	{POPUP_VNI, _T("Kiểu gõ VNI")},
-	{POPUP_SIMPLE_TELEX, _T("Kiểu gõ Simple Telex")},
+	{POPUP_SIMPLE_TELEX, _T("Kiểu gõ Telex đơn giản")},
+	{POPUP_SIMPLE_TELEX_2, _T("Kiểu gõ Telex đơn giản 2")},
 	{POPUP_UNICODE, _T("Unicode dựng sẵn")},
 	{POPUP_TCVN3, _T("TCVN3 (ABC)")},
 	{POPUP_VNI_WINDOWS, _T("VNI Windows")},
 	{POPUP_UNICODE_COMPOUND, _T("Unicode tổ hợp")},
 	{POPUP_VN_LOCALE_1258, _T("Vietnamese locale CP 1258")},
+	{POPUP_VISCII, _T("VISCII")},
+	{POPUP_VPS, _T("VPS")},
+	{POPUP_BK_HCM1, _T("BK HCM 1")},
+	{POPUP_BK_HCM2, _T("BK HCM 2")},
+	{POPUP_VIETWARE_X, _T("Vietware X")},
+	{POPUP_VIETWARE_F, _T("Vietware F")},
 	{POPUP_CONVERT_TOOL, _T("Công cụ chuyển mã...")},
 	{POPUP_QUICK_CONVERT, _T("Chuyển mã nhanh")},
 	{POPUP_MACRO_TABLE, _T("Cấu hình gõ tắt...")},
 	{POPUP_CONTROL_PANEL, _T("Bảng điều khiển...")},
-	{POPUP_ABOUT_OPENKEY, _T("Giới thiệu OpenKey")},
+	{POPUP_ABOUT_OPENKEY, _T("Giới thiệu ViKey")},
 	{POPUP_OPENKEY_EXIT, _T("Thoát")},
 };
 
@@ -110,9 +123,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
 			case POPUP_SPELLING:
 				AppDelegate::getInstance()->onToggleCheckSpelling();
 				break;
-			case POPUP_SMART_SWITCH:
-				AppDelegate::getInstance()->onToggleUseSmartSwitchKey();
-				break;
 			case POPUP_USE_MACRO:
 				AppDelegate::getInstance()->onToggleUseMacro();
 				break;
@@ -134,6 +144,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
 			case POPUP_SIMPLE_TELEX:
 				AppDelegate::getInstance()->onInputType(2);
 				break;
+			case POPUP_SIMPLE_TELEX_2:
+				AppDelegate::getInstance()->onInputType(3);
+				break;
 			case POPUP_UNICODE:
 				AppDelegate::getInstance()->onTableCode(0);
 				break;
@@ -148,6 +161,24 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
 				break;
 			case POPUP_VN_LOCALE_1258:
 				AppDelegate::getInstance()->onTableCode(4);
+				break;
+			case POPUP_VISCII:
+				AppDelegate::getInstance()->onTableCode(5);
+				break;
+			case POPUP_VPS:
+				AppDelegate::getInstance()->onTableCode(6);
+				break;
+			case POPUP_BK_HCM1:
+				AppDelegate::getInstance()->onTableCode(7);
+				break;
+			case POPUP_BK_HCM2:
+				AppDelegate::getInstance()->onTableCode(8);
+				break;
+			case POPUP_VIETWARE_X:
+				AppDelegate::getInstance()->onTableCode(9);
+				break;
+			case POPUP_VIETWARE_F:
+				AppDelegate::getInstance()->onTableCode(10);
 				break;
 			case POPUP_CONTROL_PANEL:
 				AppDelegate::getInstance()->onControlPanel();
@@ -204,7 +235,6 @@ void SystemTrayHelper::createPopupMenu() {
 	AppendMenu(popupMenu, MF_CHECKED, POPUP_VIET_ON_OFF, menuData[POPUP_VIET_ON_OFF]);
 	AppendMenu(popupMenu, MF_SEPARATOR, 0, 0);
 	AppendMenu(popupMenu, MF_CHECKED, POPUP_SPELLING, menuData[POPUP_SPELLING]);
-	AppendMenu(popupMenu, MF_CHECKED, POPUP_SMART_SWITCH, menuData[POPUP_SMART_SWITCH]);
 	AppendMenu(popupMenu, MF_CHECKED, POPUP_USE_MACRO, menuData[POPUP_USE_MACRO]);
 	AppendMenu(popupMenu, MF_SEPARATOR, 0, 0);
 	AppendMenu(popupMenu, MF_UNCHECKED, POPUP_MACRO_TABLE, menuData[POPUP_MACRO_TABLE]);
@@ -216,6 +246,7 @@ void SystemTrayHelper::createPopupMenu() {
 	AppendMenu(popupMenu, MF_CHECKED, POPUP_TELEX, menuData[POPUP_TELEX]);
 	AppendMenu(popupMenu, MF_CHECKED, POPUP_VNI, menuData[POPUP_VNI]);
 	AppendMenu(popupMenu, MF_CHECKED, POPUP_SIMPLE_TELEX, menuData[POPUP_SIMPLE_TELEX]);
+	AppendMenu(popupMenu, MF_CHECKED, POPUP_SIMPLE_TELEX_2, menuData[POPUP_SIMPLE_TELEX_2]);
 
 	//AppendMenu(popupMenu, MF_POPUP, (UINT_PTR)menuInputType, _T("Kiểu gõ"));
 	AppendMenu(popupMenu, MF_SEPARATOR, 0, 0);
@@ -227,6 +258,13 @@ void SystemTrayHelper::createPopupMenu() {
 	otherCode = CreatePopupMenu();
 	AppendMenu(otherCode, MF_CHECKED, POPUP_UNICODE_COMPOUND, menuData[POPUP_UNICODE_COMPOUND]);
 	AppendMenu(otherCode, MF_CHECKED, POPUP_VN_LOCALE_1258, menuData[POPUP_VN_LOCALE_1258]);
+	AppendMenu(otherCode, MF_SEPARATOR, 0, 0);
+	AppendMenu(otherCode, MF_CHECKED, POPUP_VISCII, menuData[POPUP_VISCII]);
+	AppendMenu(otherCode, MF_CHECKED, POPUP_VPS, menuData[POPUP_VPS]);
+	AppendMenu(otherCode, MF_CHECKED, POPUP_BK_HCM1, menuData[POPUP_BK_HCM1]);
+	AppendMenu(otherCode, MF_CHECKED, POPUP_BK_HCM2, menuData[POPUP_BK_HCM2]);
+	AppendMenu(otherCode, MF_CHECKED, POPUP_VIETWARE_X, menuData[POPUP_VIETWARE_X]);
+	AppendMenu(otherCode, MF_CHECKED, POPUP_VIETWARE_F, menuData[POPUP_VIETWARE_F]);
 	AppendMenu(popupMenu, MF_POPUP, (UINT_PTR)otherCode, _T("Bảng mã khác"));
 
 	AppendMenu(popupMenu, MF_SEPARATOR, 0, 0);
@@ -239,15 +277,27 @@ void SystemTrayHelper::createPopupMenu() {
 	SetMenuDefaultItem(popupMenu, POPUP_CONTROL_PANEL, false);
 }
 
+static HICON g_customTrayIcon = NULL;
+
 static void loadTrayIcon() {
 	int icon = 0;
 	if (vLanguage) {
-		icon = vUseGrayIcon ? IDI_ICON_STATUS_VIET_10 : IDI_ICON_STATUS_VIET;
+		icon = IDI_ICON_STATUS_VIET;
 		LoadString(GetModuleHandle(0), IDS_TRAY_TITLE_2, nid.szTip, 128);
 	}
 	else {
-		icon = vUseGrayIcon ? IDI_ICON_STATUS_ENG_10 : IDI_ICON_STATUS_ENG;
+		icon = IDI_ICON_STATUS_ENG;
 		LoadString(GetModuleHandle(0), IDS_TRAY_TITLE, nid.szTip, 128);
+	}
+	if (vUseGrayIcon) {
+		// "Tùy chỉnh Tray icon": draw the V/E icon with the user's fill/border colours.
+		HICON custom = TrayIconPainter::createIcon(vLanguage != 0, 32);
+		if (custom) {
+			if (g_customTrayIcon) DestroyIcon(g_customTrayIcon);
+			g_customTrayIcon = custom;
+			nid.hIcon = g_customTrayIcon;
+			return;
+		}
 	}
 	nid.hIcon = LoadIcon(GetModuleHandle(0), MAKEINTRESOURCE(icon));
 }
@@ -258,16 +308,22 @@ void SystemTrayHelper::updateData() {
 
 	MODIFY_MENU(popupMenu, POPUP_VIET_ON_OFF, vLanguage);
 	MODIFY_MENU(popupMenu, POPUP_SPELLING, vCheckSpelling);
-	MODIFY_MENU(popupMenu, POPUP_SMART_SWITCH, vUseSmartSwitchKey);
 	MODIFY_MENU(popupMenu, POPUP_USE_MACRO, vUseMacro);
 	MODIFY_MENU(popupMenu, POPUP_TELEX, vInputType == 0);
 	MODIFY_MENU(popupMenu, POPUP_VNI, vInputType == 1);
 	MODIFY_MENU(popupMenu, POPUP_SIMPLE_TELEX, vInputType == 2);
+	MODIFY_MENU(popupMenu, POPUP_SIMPLE_TELEX_2, vInputType == 3);
 	MODIFY_MENU(popupMenu, POPUP_UNICODE, vCodeTable == 0);
 	MODIFY_MENU(popupMenu, POPUP_TCVN3, vCodeTable == 1);
 	MODIFY_MENU(popupMenu, POPUP_VNI_WINDOWS, vCodeTable == 2);
 	MODIFY_MENU(otherCode, POPUP_UNICODE_COMPOUND, vCodeTable == 3);
 	MODIFY_MENU(otherCode, POPUP_VN_LOCALE_1258, vCodeTable == 4);
+	MODIFY_MENU(otherCode, POPUP_VISCII, vCodeTable == 5);
+	MODIFY_MENU(otherCode, POPUP_VPS, vCodeTable == 6);
+	MODIFY_MENU(otherCode, POPUP_BK_HCM1, vCodeTable == 7);
+	MODIFY_MENU(otherCode, POPUP_BK_HCM2, vCodeTable == 8);
+	MODIFY_MENU(otherCode, POPUP_VIETWARE_X, vCodeTable == 9);
+	MODIFY_MENU(otherCode, POPUP_VIETWARE_F, vCodeTable == 10);
 
 	wstring hotkey = L"";
 	bool hasAdd = false;

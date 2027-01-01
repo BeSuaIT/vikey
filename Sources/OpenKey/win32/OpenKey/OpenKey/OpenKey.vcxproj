@@ -177,6 +177,8 @@
     <ClInclude Include="UITheme.h" />
     <ClInclude Include="ViDropdown.h" />
     <ClInclude Include="SpecialCasesDialog.h" />
+    <ClInclude Include="TrayIconPainter.h" />
+    <ClInclude Include="TrayIconDialog.h" />
     <ClInclude Include="OpenKeyKeyRules.h" />
     <ClInclude Include="SystemTrayHelper.h" />
     <ClInclude Include="targetver.h" />
@@ -206,6 +208,8 @@
     <ClCompile Include="UIStyle.cpp" />
     <ClCompile Include="ViDropdown.cpp" />
     <ClCompile Include="SpecialCasesDialog.cpp" />
+    <ClCompile Include="TrayIconPainter.cpp" />
+    <ClCompile Include="TrayIconDialog.cpp" />
     <ClCompile Include="SystemTrayHelper.cpp" />
   </ItemGroup>
   <ItemGroup>

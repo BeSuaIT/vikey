@@ -1,4 +1,4 @@
-/*----------------------------------------------------------
+﻿/*----------------------------------------------------------
 OpenKey - The Cross platform Open source Vietnamese Keyboard application.
 
 Copyright (C) 2019 Mai Vu Tuyen
@@ -95,6 +95,7 @@ void OpenKeyFree() {
 // migrated automatically and kept in sync for backwards compatibility.
 //---------------------------------------------------------------------------
 static vector<SpecialCase> _specialCases;
+static string _lastForegroundExe; // last external foreground application
 static bool _langForced = false;
 static int _langBeforeSpecial = -1;
 static bool _codeForced = false;
@@ -265,8 +266,35 @@ bool removeExcludedApp(const string& exeName) {
 
 // Applies the special-case rules for the foreground application. Values that
 // were in effect before entering a special app are restored when leaving it.
+const string& getLastForegroundExe() {
+	return _lastForegroundExe;
+}
+
+// Called when the user changes the code table while "Tự ghi nhớ bảng mã theo
+// ứng dụng" is enabled: the choice is stored as a special case of the last
+// active application.
+void rememberCodeForLastApp(int code) {
+	if (!vSpecialCasesEnabled) return;
+	const string& app = _lastForegroundExe;
+	if (app.empty() || isOwnAppName(app)) return;
+	SpecialCase sc;
+	const int idx = findSpecialCase(app);
+	if (idx >= 0) {
+		sc = _specialCases[idx];
+	} else {
+		sc.exe = app;
+		sc.lang = -1;
+		sc.code = -1;
+		sc.input = -1;
+		sc.mech = -1;
+	}
+	sc.exe = app;
+	sc.code = code;
+	upsertSpecialCase(sc);
+}
+
 static void applySpecialCaseRules(const string& exe, bool startup) {
-	const int idx = findSpecialCase(exe);
+	const int idx = vSpecialCasesEnabled ? findSpecialCase(exe) : -1;
 	const SpecialCase* sc = (idx >= 0) ? &_specialCases[idx] : nullptr;
 
 	// language
@@ -346,7 +374,7 @@ static void applySpecialCaseRules(const string& exe, bool startup) {
 // With "auto exclude" enabled, switching to English adds the foreground app to
 // the exclusion list and switching back to Vietnamese removes it again.
 void onLanguageChangedForExcludedApps(const int& language) {
-	if (!vAutoExcludeOnEnglish) return;
+	if (!vSpecialCasesEnabled || !vAutoExcludeOnEnglish) return;
 	const string exe = OpenKeyHelper::getFrontMostAppExecuteName();
 	if (isOwnAppName(exe)) return;
 	if (language == 0) addExcludedApp(exe);
@@ -388,6 +416,15 @@ void OpenKeyInit() {
 	APP_GET_DATA(vFixChromiumBrowser, 0);
 	APP_GET_DATA(vDarkMode, 0);
 	APP_GET_DATA(vAutoExcludeOnEnglish, 0);
+	APP_GET_DATA(vSpecialCasesEnabled, 1);
+	APP_GET_DATA(vTrayIconEFillOn, 1);
+	APP_GET_DATA(vTrayIconEFillColor, (int)RGB(255, 255, 255));
+	APP_GET_DATA(vTrayIconEBorderOn, 1);
+	APP_GET_DATA(vTrayIconEBorderColor, (int)RGB(0, 102, 204));
+	APP_GET_DATA(vTrayIconVFillOn, 1);
+	APP_GET_DATA(vTrayIconVFillColor, (int)RGB(255, 255, 255));
+	APP_GET_DATA(vTrayIconVBorderOn, 1);
+	APP_GET_DATA(vTrayIconVBorderColor, (int)RGB(224, 38, 138));
 	loadSpecialCases();
 
 	// Register the startup entry only after vRunAsAdmin has been loaded: the
@@ -454,6 +491,7 @@ void OpenKeyInit() {
 	// If the application in the foreground when ViKey starts has a special-case
 	// rule, apply it right away (it is restored when leaving the application).
 	const string startupApp = OpenKeyHelper::getFrontMostAppExecuteName();
+	if (!isOwnAppName(startupApp)) _lastForegroundExe = startupApp;
 	applySpecialCaseRules(startupApp, true);
 }
 
@@ -518,7 +556,7 @@ static void SendKeyCode(Uint32 data) {
 			prepareUnicodeEvent(keyEvent[0], _newChar, true);
 			prepareUnicodeEvent(keyEvent[1], _newChar, false);
 			SendInput(2, keyEvent, sizeof(INPUT));
-		} else if (vCodeTable == 1 || vCodeTable == 2 || vCodeTable == 4) { //others such as VNI Windows, TCVN3: 1 byte code
+		} else if (vCodeTable != 3) { //legacy tables: single byte or two-byte (VNI, CP1258, BK HCM 2, Vietware X, ...)
 			_newCharHi = HIBYTE(_newChar);
 			_newChar = LOBYTE(_newChar);
 
@@ -527,13 +565,13 @@ static void SendKeyCode(Uint32 data) {
 			SendInput(2, keyEvent, sizeof(INPUT));
 
 			if (_newCharHi > 32) {
-				if (vCodeTable == 2) //VNI
+				if (IS_DOUBLE_CODE(vCodeTable))
 					InsertKeyLength(2);
 				prepareUnicodeEvent(keyEvent[0], _newCharHi, true);
 				prepareUnicodeEvent(keyEvent[1], _newCharHi, false);
 				SendInput(2, keyEvent, sizeof(INPUT));
 			} else {
-				if (vCodeTable == 2) //VNI
+				if (IS_DOUBLE_CODE(vCodeTable))
 					InsertKeyLength(1);
 			}
 		} else if (vCodeTable == 3) { //Unicode Compound
@@ -613,19 +651,19 @@ static void SendNewCharString(const bool& dataFromMacro = false) {
 				_newChar = _tempChar;
 				if (vCodeTable == 0) {  //unicode 2 bytes code
 					_newCharString[_j++] = _newChar;
-				} else if (vCodeTable == 1 || vCodeTable == 2 || vCodeTable == 4) { //others such as VNI Windows, TCVN3: 1 byte code
+				} else if (vCodeTable != 3) { //legacy tables: single byte or two-byte (VNI, CP1258, BK HCM 2, Vietware X, ...)
 					_newCharHi = HIBYTE(_newChar);
 					_newChar = LOBYTE(_newChar);
 					_newCharString[_j++] = _newChar;
 
 					if (_newCharHi > 32) {
-						if (vCodeTable == 2) //VNI
+						if (IS_DOUBLE_CODE(vCodeTable))
 							InsertKeyLength(2);
 						_newCharString[_j++] = _newCharHi;
 						_newCharSize++;
 					}
 					else {
-						if (vCodeTable == 2) //VNI
+						if (IS_DOUBLE_CODE(vCodeTable))
 							InsertKeyLength(1);
 					}
 				} else if (vCodeTable == 3) { //Unicode Compound
@@ -907,7 +945,7 @@ LRESULT CALLBACK keyboardHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 					_syncKey.clear();
 				} else if (pData->extCode == 2) { //delete key
 					if (_syncKey.size() > 0) {
-						if (_syncKey.back() > 1 && (vCodeTable == 2 || vCodeTable == 3)) {
+						if (_syncKey.back() > 1 && IS_DOUBLE_CODE(vCodeTable)) {
 							//send one more backspace
 							SendInput(2, backspaceEvent, sizeof(INPUT));
 						}
@@ -990,47 +1028,16 @@ LRESULT CALLBACK mouseHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 VOID CALLBACK winEventProcCallback(HWINEVENTHOOK hWinEventHook, DWORD dwEvent, HWND hwnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime) {
 	string& exe = OpenKeyHelper::getFrontMostAppExecuteName();
 
-	// Special cases (per-application language / code table / input type / mechanism).
-	// An explicit language or code table rule wins over the smart switch memory.
-	const int scIdx = findSpecialCase(exe);
-	const SpecialCase* sc = (scIdx >= 0) ? &_specialCases[scIdx] : nullptr;
-	const bool explicitRule = (sc != nullptr && (sc->lang >= 0 || sc->code >= 0));
-	applySpecialCaseRules(exe, false);
-	if (explicitRule) {
-		vTempOffEngine(false);
-		startNewSession();
-		if (vSupportMetroApp && exe.compare("ApplicationFrameHost.exe") == 0) {//Metro App
-			SendMessage(HWND_BROADCAST, WM_CHAR, VK_BACK, 0L);
-			SendMessage(HWND_BROADCAST, WM_CHAR, VK_BACK, 0L);
-		}
-		return;
-	}
+	if (!isOwnAppName(exe)) _lastForegroundExe = exe;
 
-	//smart switch key
-	if (vUseSmartSwitchKey || vRememberCode) {
-		if (exe.compare("explorer.exe") == 0) //dont apply with windows explorer
-			return;
-		_languageTemp = getAppInputMethodStatus(exe, vLanguage | (vCodeTable << 1));
-		vTempOffEngine(false);
-		if (vUseSmartSwitchKey && (_languageTemp & 0x01) != vLanguage) {
-			if (_languageTemp != -1) {
-				vLanguage = _languageTemp;
-				AppDelegate::getInstance()->onInputMethodChangedFromHotKey();
-			} else {
-				saveSmartSwitchKeyData();
-			}
-		}
-		startNewSession();
-		if (vRememberCode && (_languageTemp >> 1) != vCodeTable) { //for remember table code feature
-			if (_languageTemp != -1) {
-				AppDelegate::getInstance()->onTableCode(_languageTemp >> 1);
-			} else {
-				saveSmartSwitchKeyData();
-			}
-		}
-		if (vSupportMetroApp && exe.compare("ApplicationFrameHost.exe") == 0) {//Metro App
-			SendMessage(HWND_BROADCAST, WM_CHAR, VK_BACK, 0L);
-			SendMessage(HWND_BROADCAST, WM_CHAR, VK_BACK, 0L);
-		}
+	// Special cases (per-application language / code table / input type / mechanism).
+	// This replaces the old per-application smart-switch memory; everything is
+	// configured through the "Trường hợp đặc biệt" window.
+	applySpecialCaseRules(exe, false);
+	vTempOffEngine(false);
+	startNewSession();
+	if (vSupportMetroApp && exe.compare("ApplicationFrameHost.exe") == 0) {//Metro App
+		SendMessage(HWND_BROADCAST, WM_CHAR, VK_BACK, 0L);
+		SendMessage(HWND_BROADCAST, WM_CHAR, VK_BACK, 0L);
 	}
 }
