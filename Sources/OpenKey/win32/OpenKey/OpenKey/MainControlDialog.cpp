@@ -280,15 +280,16 @@ void MainControlDialog::placeField(int pageIndex, HWND ctrl, int x, int y, int w
     SetWindowLongPtr(ctrl, GWL_EXSTYLE, ex);
     RECT rc = { S(x), S(y), S(x + w), S(y + h) };
     pageDecor[pageIndex].fields.push_back(FieldBox{ rc, ctrl });
-    const int inset = S(1);
+    // The child control is inset far enough (>= ~0.3 * radius) that the rounded
+    // field frame, which is painted by the page dialog, stays completely outside
+    // the child's square window rectangle. The child background has the same
+    // colour as the frame fill, so its square corners blend into the rounded field.
+    const int inset = S(4);
     const int wx = rc.left + inset;
     const int wy = rc.top + inset;
     const int ww = (rc.right - rc.left) - inset * 2;
     const int wh = (rc.bottom - rc.top) - inset * 2;
     SetWindowPos(ctrl, NULL, wx, wy, ww, wh, SWP_NOZORDER | SWP_NOACTIVATE);
-    const int r = S(7);
-    HRGN rgn = CreateRoundRectRgn(0, 0, ww + 1, wh + 1, r * 2, r * 2);
-    SetWindowRgn(ctrl, rgn, TRUE);
 }
 
 void MainControlDialog::setFocusedField(HWND ctrl) {

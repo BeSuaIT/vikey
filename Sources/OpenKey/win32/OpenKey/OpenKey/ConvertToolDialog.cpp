@@ -214,12 +214,12 @@ void ConvertToolDialog::layout() {
 		LONG_PTR st = GetWindowLongPtr(checkKey, GWL_STYLE);
 		st &= ~(LONG_PTR)WS_BORDER;
 		SetWindowLongPtr(checkKey, GWL_STYLE, st);
-		const int inset = CS(1);
+		// keep the edit window inside the rounded frame so its square corners
+		// stay hidden on the same-coloured field fill (see MainControlDialog::placeField)
+		const int inset = CS(4);
 		const int ww = (rcKeyField.right - rcKeyField.left) - inset * 2;
 		const int wh = (rcKeyField.bottom - rcKeyField.top) - inset * 2;
 		SetWindowPos(checkKey, NULL, rcKeyField.left + inset, rcKeyField.top + inset, ww, wh, SWP_NOZORDER | SWP_NOACTIVATE);
-		HRGN rgn = CreateRoundRectRgn(0, 0, ww + 1, wh + 1, CS(12), CS(12));
-		SetWindowRgn(checkKey, rgn, TRUE);
 		SendMessageW(checkKey, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(CS(2), CS(2)));
 	}
 

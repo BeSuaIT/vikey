@@ -188,7 +188,7 @@ void MacroDialog::wrapField(HWND ctrl, RECT& field, int radius) {
 	RECT r;
 	GetWindowRect(ctrl, &r);
 	MapWindowPoints(NULL, hDlg, (LPPOINT)&r, 2);
-	const int inset = UIStyle::scale(1);
+	const int inset = UIStyle::scale(4);
 	field = { r.left - inset, r.top - inset, r.right + inset, r.bottom + inset };
 	LONG_PTR st = GetWindowLongPtr(ctrl, GWL_STYLE);
 	st &= ~(LONG_PTR)WS_BORDER;
@@ -198,10 +198,8 @@ void MacroDialog::wrapField(HWND ctrl, RECT& field, int radius) {
 	SetWindowLongPtr(ctrl, GWL_EXSTYLE, ex);
 	const int w = r.right - r.left;
 	const int h = r.bottom - r.top;
+	(void)radius;
 	SetWindowPos(ctrl, NULL, field.left + inset, field.top + inset, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
-	const int d = UIStyle::scale(radius * 2);
-	HRGN rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, d, d);
-	SetWindowRgn(ctrl, rgn, TRUE);
 }
 
 void MacroDialog::applyTheme() {
