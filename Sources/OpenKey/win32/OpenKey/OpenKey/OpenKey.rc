@@ -183,14 +183,16 @@ IDD_DIALOG_TAB_SYSTEM DIALOGEX 0, 0, 338, 168
 STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_CLIPCHILDREN
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    CONTROL         "Khởi động cùng Windows",IDC_CHECK_RUN_WITH_WINDOWS,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,20,150,11
     CONTROL         "Chạy với quyền Admin",IDC_CHECK_RUN_AS_ADMIN,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,20,150,11
+    CONTROL         "Khởi động cùng Windows",IDC_CHECK_RUN_WITH_WINDOWS,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,34,150,11
-    CONTROL         "Hiện cửa sổ chính khi khởi động",IDC_CHECK_SHOW_ON_STARTUP,
+    CONTROL         "Hiện cửa sổ cài đặt khi khởi động",IDC_CHECK_SHOW_ON_STARTUP,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,48,150,11
     CONTROL         "Tạo biểu tượng ngoài Desktop",IDC_CHECK_CHECK_CREATE_SHORTCUT,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,62,150,11
+    LTEXT           "Chế độ màu:",IDC_STATIC,18,90,50,11
+    CONTROL         "",IDC_COMBO_THEME_MODE,"ViKeyDropdown",WS_TABSTOP,80,86,110,24
     CONTROL         "Dùng biểu tượng hiện đại (Windows 10)",IDC_CHECK_MODERN_ICON,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,20,150,11
     CONTROL         "Sửa lỗi trên Chromium (beta)",IDC_CHECK_FIX_CHROMIUM,
@@ -199,25 +201,44 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,48,150,11
     CONTROL         "Dùng Clipboard để gửi phím",IDC_CHECK_USE_CLIPBOARD,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,62,150,11
-    CONTROL         "Bật giao diện tối (Dark mode)",IDC_CHECK_DARK_MODE,
+    CONTROL         "Loại trừ ứng dụng tự động",IDC_CHECK_AUTO_EXCLUDE,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,76,150,11
-    CONTROL         "Kiểm tra bản mới khi khởi động",IDC_CHECK_CHECK_UPDATE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,113,150,11
-    PUSHBUTTON      "Kiểm tra bản mới...",IDC_BUTTON_CHECK_UPDATE,172,109,88,17
-    LTEXT           "Cài đặt được lưu tự động ngay khi thay đổi.",IDC_STATIC,14,148,310,11
+    LTEXT           "Trường hợp đặc biệt:",IDC_STATIC,210,94,80,11
+    PUSHBUTTON      "…",IDC_BUTTON_SPECIAL_CASES,300,88,32,28
+    LTEXT           "Cập nhật",IDC_STATIC,14,126,80,11
+    CONTROL         "Kiểm tra cập nhật lúc khởi động",IDC_CHECK_CHECK_UPDATE,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,141,150,11
+    PUSHBUTTON      "Kiểm tra cập nhật",IDC_BUTTON_CHECK_UPDATE,172,137,90,17
 END
 
-IDD_DIALOG_TAB_EXCLUDE DIALOGEX 0, 0, 338, 168
-STYLE DS_SETFONT | DS_FIXEDSYS | WS_CHILD | WS_CLIPCHILDREN
+IDD_DIALOG_SPECIAL_CASES DIALOGEX 0, 0, 300, 240
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN
+CAPTION "Trường hợp đặc biệt - ViKey"
 FONT 9, "Segoe UI", 400, 0, 0x1
 BEGIN
-    LTEXT           "Ứng dụng trong danh sách sẽ không gõ tiếng Việt:",IDC_STATIC,18,20,300,11
-    LISTBOX         IDC_LIST_EXCLUDED_APPS,18,33,300,62,LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
-    PUSHBUTTON      "Thêm .exe...",IDC_BUTTON_ADD_EXCLUDED,18,99,68,16
-    PUSHBUTTON      "Thêm ứng dụng đang mở",IDC_BUTTON_ADD_FOREGROUND,90,99,100,16
-    PUSHBUTTON      "Xóa",IDC_BUTTON_REMOVE_EXCLUDED,194,99,48,16
-    CONTROL         "Tự động thêm ứng dụng vào danh sách khi chuyển sang tiếng Anh",IDC_CHECK_AUTO_EXCLUDE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,137,300,11
+    LTEXT           "Ứng dụng:",IDC_STATIC,10,10,50,10
+    CONTROL         "",IDC_COMBO_SPECIAL_APP,"ViKeyDropdown",WS_TABSTOP,60,8,150,30
+    PUSHBUTTON      "",IDC_BUTTON_SPECIAL_REFRESH,214,8,34,30
+    PUSHBUTTON      "",IDC_BUTTON_SPECIAL_BROWSE,250,8,34,30
+    PUSHBUTTON      "",IDC_BUTTON_SPECIAL_PICK,286,8,34,30
+    LTEXT           "Tiếng Việt:",IDC_STATIC,10,46,50,10
+    CONTROL         "",IDC_COMBO_SPECIAL_LANG,"ViKeyDropdown",WS_TABSTOP,60,44,100,30
+    LTEXT           "Bảng mã:",IDC_STATIC,170,46,40,10
+    CONTROL         "",IDC_COMBO_SPECIAL_CODE,"ViKeyDropdown",WS_TABSTOP,210,44,100,30
+    LTEXT           "Kiểu gõ:",IDC_STATIC,10,82,50,10
+    CONTROL         "",IDC_COMBO_SPECIAL_INPUT,"ViKeyDropdown",WS_TABSTOP,60,80,100,30
+    LTEXT           "Cơ chế:",IDC_STATIC,170,82,40,10
+    CONTROL         "",IDC_COMBO_SPECIAL_MECH,"ViKeyDropdown",WS_TABSTOP,210,80,100,30
+    PUSHBUTTON      "+ Thêm",IDC_BUTTON_SPECIAL_ADD,60,114,60,16
+    PUSHBUTTON      "Xóa",IDC_BUTTON_SPECIAL_REMOVE,124,114,48,16
+    LTEXT           "Chọn ứng dụng, thiết lập rồi bấm + Thêm.",IDC_STATIC,180,117,140,10
+    LTEXT           "Ứng dụng",IDC_STATIC,14,136,60,10
+    LTEXT           "Tiếng Việt",IDC_STATIC,130,136,60,10
+    LTEXT           "Bảng mã",IDC_STATIC,180,136,60,10
+    LTEXT           "Kiểu gõ",IDC_STATIC,236,136,60,10
+    LTEXT           "Cơ chế",IDC_STATIC,290,136,60,10
+    LISTBOX         IDC_LIST_SPECIAL_APPS,10,148,280,90,LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    DEFPUSHBUTTON   "Đóng",IDC_BUTTON_SPECIAL_CLOSE,246,226,48,16
 END
 
 IDD_DIALOG_MACRO DIALOGEX 0, 0, 380, 232

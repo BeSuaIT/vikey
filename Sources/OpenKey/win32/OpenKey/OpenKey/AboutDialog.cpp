@@ -80,7 +80,7 @@ void AboutDialog::initDialog() {
 }
 
 void AboutDialog::applyTheme() {
-	UITheme::apply(hDlg, vDarkMode != 0);
+	UITheme::apply(hDlg, UITheme::resolveDark(vDarkMode));
 	RedrawWindow(hDlg, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
 }
 

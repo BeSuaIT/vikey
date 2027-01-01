@@ -62,6 +62,7 @@
 #define IDD_DIALOG_TAB_SYSTEM           147
 #define IDD_DIALOG_OLD                  148
 #define IDD_DIALOG_TAB_EXCLUDE          150
+#define IDD_DIALOG_SPECIAL_CASES        151
 #define IDS_STRING_OTHER_LANGUAGES		150
 #define IDC_COMBO1                      1000
 #define IDC_COMBO_INPUT_TYPE            1000
@@ -199,6 +200,20 @@
 #define IDC_CHECK_AUTO_EXCLUDE          1083
 #define IDC_CHECK_DARK_MODE             1084
 #define IDC_BUTTON_ABOUT_CLOSE          1088
+#define IDC_COMBO_THEME_MODE            1089
+#define IDC_BUTTON_SPECIAL_CASES        1090
+#define IDC_BUTTON_SPECIAL_REFRESH      1091
+#define IDC_BUTTON_SPECIAL_BROWSE       1092
+#define IDC_BUTTON_SPECIAL_PICK         1093
+#define IDC_LIST_SPECIAL_APPS           1094
+#define IDC_BUTTON_SPECIAL_CLOSE        1095
+#define IDC_COMBO_SPECIAL_APP           1096
+#define IDC_COMBO_SPECIAL_LANG          1097
+#define IDC_COMBO_SPECIAL_CODE          1098
+#define IDC_COMBO_SPECIAL_INPUT         1099
+#define IDC_COMBO_SPECIAL_MECH          1100
+#define IDC_BUTTON_SPECIAL_ADD          1101
+#define IDC_BUTTON_SPECIAL_REMOVE       1102
 #define IDC_STATIC                      -1
 
 // Next default values for new objects

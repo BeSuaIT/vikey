@@ -88,11 +88,21 @@ void OpenKeyFree() {
 }
 
 //---------------------------------------------------------------------------
-// Application exclusion list: applications that always type English.
-// Stored as newline separated executable names in the registry.
+// Special cases: per-application overrides (language, code table, input type,
+// key sending mechanism). Stored as newline separated records in the registry:
+//   exe|lang|code|input|mech   (-1 = use default)
+// The older "excludedApps" list (applications that always type English) is
+// migrated automatically and kept in sync for backwards compatibility.
 //---------------------------------------------------------------------------
-static vector<string> _excludedApps;
-static int _languageBeforeExcluded = -1; // language to restore when leaving an excluded app
+static vector<SpecialCase> _specialCases;
+static bool _langForced = false;
+static int _langBeforeSpecial = -1;
+static bool _codeForced = false;
+static int _codeBeforeSpecial = -1;
+static bool _inputForced = false;
+static int _inputBeforeSpecial = -1;
+static bool _mechForced = false;
+static int _mechBeforeSpecial = -1;
 
 static bool isOwnAppName(const string& exeName) {
 	return exeName.empty() || _stricmp(exeName.c_str(), "OpenKey64.exe") == 0 ||
@@ -101,59 +111,235 @@ static bool isOwnAppName(const string& exeName) {
 		_stricmp(exeName.c_str(), "UnknownProgram") == 0;
 }
 
-static void loadExcludedApps() {
-	_excludedApps.clear();
-	wstring data = OpenKeyHelper::getRegString(_T("excludedApps"));
+static void addLegacyExcluded(const string& exeName) {
+	if (isOwnAppName(exeName)) return;
+	for (size_t i = 0; i < _specialCases.size(); i++) {
+		if (_stricmp(_specialCases[i].exe.c_str(), exeName.c_str()) == 0) return;
+	}
+	SpecialCase sc;
+	sc.exe = exeName;
+	sc.lang = 0;
+	sc.code = -1;
+	sc.input = -1;
+	sc.mech = -1;
+	_specialCases.push_back(sc);
+}
+
+static void loadSpecialCases() {
+	_specialCases.clear();
+	wstring data = OpenKeyHelper::getRegString(_T("specialCases"));
 	string utf8 = wideStringToUtf8(data);
 	size_t start = 0;
 	while (start <= utf8.size()) {
 		size_t end = utf8.find('\n', start);
 		if (end == string::npos) end = utf8.size();
-		string item = utf8.substr(start, end - start);
-		if (!item.empty() && item.back() == '\r') item.pop_back();
-		if (!item.empty()) _excludedApps.push_back(item);
+		string line = utf8.substr(start, end - start);
+		if (!line.empty() && line.back() == '\r') line.pop_back();
+		if (!line.empty()) {
+			vector<string> parts;
+			size_t p = 0;
+			while (true) {
+				size_t q = line.find('|', p);
+				if (q == string::npos) {
+					parts.push_back(line.substr(p));
+					break;
+				}
+				parts.push_back(line.substr(p, q - p));
+				p = q + 1;
+			}
+			SpecialCase sc;
+			sc.exe = parts.size() > 0 ? parts[0] : "";
+			sc.lang = -1;
+			sc.code = -1;
+			sc.input = -1;
+			sc.mech = -1;
+			if (parts.size() > 1) sc.lang = atoi(parts[1].c_str());
+			if (parts.size() > 2) sc.code = atoi(parts[2].c_str());
+			if (parts.size() > 3) sc.input = atoi(parts[3].c_str());
+			if (parts.size() > 4) sc.mech = atoi(parts[4].c_str());
+			if (!sc.exe.empty() && !isOwnAppName(sc.exe)) _specialCases.push_back(sc);
+		}
 		if (end == utf8.size()) break;
+		start = end + 1;
+	}
+	// migrate the old exclusion list (always type English)
+	wstring legacy = OpenKeyHelper::getRegString(_T("excludedApps"));
+	string legacyUtf8 = wideStringToUtf8(legacy);
+	start = 0;
+	while (start <= legacyUtf8.size()) {
+		size_t end = legacyUtf8.find('\n', start);
+		if (end == string::npos) end = legacyUtf8.size();
+		string item = legacyUtf8.substr(start, end - start);
+		if (!item.empty() && item.back() == '\r') item.pop_back();
+		if (!item.empty()) addLegacyExcluded(item);
+		if (end == legacyUtf8.size()) break;
 		start = end + 1;
 	}
 }
 
-void saveExcludedApps() {
+void saveSpecialCases() {
 	wstring data;
-	for (size_t i = 0; i < _excludedApps.size(); i++) {
-		data += utf8ToWideString(_excludedApps[i]);
-		data += L'\n';
+	wstring legacy;
+	for (size_t i = 0; i < _specialCases.size(); i++) {
+		const SpecialCase& sc = _specialCases[i];
+		if (sc.exe.empty() || isOwnAppName(sc.exe)) continue;
+		wchar_t buf[700];
+		wsprintfW(buf, L"%s|%d|%d|%d|%d\n", utf8ToWideString(sc.exe).c_str(), sc.lang, sc.code, sc.input, sc.mech);
+		data += buf;
+		if (sc.lang == 0) {
+			legacy += utf8ToWideString(sc.exe);
+			legacy += L'\n';
+		}
 	}
-	OpenKeyHelper::setRegString(_T("excludedApps"), data);
+	OpenKeyHelper::setRegString(_T("specialCases"), data);
+	OpenKeyHelper::setRegString(_T("excludedApps"), legacy);
 }
 
-vector<string>& getExcludedApps() {
-	return _excludedApps;
+vector<SpecialCase>& getSpecialCases() {
+	return _specialCases;
+}
+
+int findSpecialCase(const string& exeName) {
+	if (exeName.empty()) return -1;
+	for (size_t i = 0; i < _specialCases.size(); i++) {
+		if (_stricmp(_specialCases[i].exe.c_str(), exeName.c_str()) == 0) return (int)i;
+	}
+	return -1;
+}
+
+bool upsertSpecialCase(const SpecialCase& sc) {
+	if (isOwnAppName(sc.exe)) return false;
+	const int idx = findSpecialCase(sc.exe);
+	if (idx >= 0) _specialCases[idx] = sc;
+	else _specialCases.push_back(sc);
+	saveSpecialCases();
+	return true;
+}
+
+bool removeSpecialCase(const string& exeName) {
+	const int idx = findSpecialCase(exeName);
+	if (idx < 0) return false;
+	_specialCases.erase(_specialCases.begin() + idx);
+	saveSpecialCases();
+	return true;
 }
 
 bool isExcludedApp(const string& exeName) {
 	if (isOwnAppName(exeName)) return false;
-	for (size_t i = 0; i < _excludedApps.size(); i++) {
-		if (_stricmp(_excludedApps[i].c_str(), exeName.c_str()) == 0) return true;
-	}
-	return false;
+	const int idx = findSpecialCase(exeName);
+	return idx >= 0 && _specialCases[idx].lang == 0;
 }
 
 bool addExcludedApp(const string& exeName) {
-	if (isOwnAppName(exeName) || isExcludedApp(exeName)) return false;
-	_excludedApps.push_back(exeName);
-	saveExcludedApps();
+	if (isOwnAppName(exeName)) return false;
+	const int idx = findSpecialCase(exeName);
+	if (idx >= 0) {
+		if (_specialCases[idx].lang == 0) return false;
+		_specialCases[idx].lang = 0;
+	} else {
+		SpecialCase sc;
+		sc.exe = exeName;
+		sc.lang = 0;
+		sc.code = -1;
+		sc.input = -1;
+		sc.mech = -1;
+		_specialCases.push_back(sc);
+	}
+	saveSpecialCases();
 	return true;
 }
 
 bool removeExcludedApp(const string& exeName) {
-	for (size_t i = 0; i < _excludedApps.size(); i++) {
-		if (_stricmp(_excludedApps[i].c_str(), exeName.c_str()) == 0) {
-			_excludedApps.erase(_excludedApps.begin() + i);
-			saveExcludedApps();
-			return true;
+	const int idx = findSpecialCase(exeName);
+	if (idx < 0) return false;
+	SpecialCase& sc = _specialCases[idx];
+	if (sc.lang != 0) return false;
+	if (sc.code < 0 && sc.input < 0 && sc.mech < 0) {
+		_specialCases.erase(_specialCases.begin() + idx);
+	} else {
+		sc.lang = -1;
+	}
+	saveSpecialCases();
+	return true;
+}
+
+// Applies the special-case rules for the foreground application. Values that
+// were in effect before entering a special app are restored when leaving it.
+static void applySpecialCaseRules(const string& exe, bool startup) {
+	const int idx = findSpecialCase(exe);
+	const SpecialCase* sc = (idx >= 0) ? &_specialCases[idx] : nullptr;
+
+	// language
+	if (sc && sc->lang >= 0) {
+		if (!_langForced) {
+			_langBeforeSpecial = vLanguage;
+			_langForced = true;
+		}
+		if (vLanguage != sc->lang) {
+			vLanguage = sc->lang;
+			if (!startup) AppDelegate::getInstance()->onInputMethodChangedFromHotKey();
+		}
+	} else if (_langForced) {
+		const int restore = _langBeforeSpecial;
+		_langForced = false;
+		_langBeforeSpecial = -1;
+		if (restore >= 0 && vLanguage != restore) {
+			vLanguage = restore;
+			if (!startup) AppDelegate::getInstance()->onInputMethodChangedFromHotKey();
 		}
 	}
-	return false;
+
+	// code table
+	if (sc && sc->code >= 0) {
+		if (!_codeForced) {
+			_codeBeforeSpecial = vCodeTable;
+			_codeForced = true;
+		}
+		if (vCodeTable != sc->code) {
+			vCodeTable = sc->code;
+			if (!startup) AppDelegate::getInstance()->onOverrideSettingsChanged();
+		}
+	} else if (_codeForced) {
+		const int restore = _codeBeforeSpecial;
+		_codeForced = false;
+		_codeBeforeSpecial = -1;
+		if (restore >= 0 && vCodeTable != restore) {
+			vCodeTable = restore;
+			if (!startup) AppDelegate::getInstance()->onOverrideSettingsChanged();
+		}
+	}
+
+	// input type
+	if (sc && sc->input >= 0) {
+		if (!_inputForced) {
+			_inputBeforeSpecial = vInputType;
+			_inputForced = true;
+		}
+		if (vInputType != sc->input) {
+			vInputType = sc->input;
+			if (!startup) AppDelegate::getInstance()->onOverrideSettingsChanged();
+		}
+	} else if (_inputForced) {
+		const int restore = _inputBeforeSpecial;
+		_inputForced = false;
+		_inputBeforeSpecial = -1;
+		if (restore >= 0 && vInputType != restore) {
+			vInputType = restore;
+			if (!startup) AppDelegate::getInstance()->onOverrideSettingsChanged();
+		}
+	}
+
+	// mechanism (clipboard / step by step)
+	if (sc && sc->mech >= 0) {
+		if (!_mechForced) {
+			_mechBeforeSpecial = vSendKeyStepByStep;
+			_mechForced = true;
+		}
+		vSendKeyStepByStep = sc->mech;
+	} else if (_mechForced) {
+		vSendKeyStepByStep = _mechBeforeSpecial;
+		_mechForced = false;
+	}
 }
 
 // Called when the user switches the typing language (hotkey / tray).
@@ -202,7 +388,7 @@ void OpenKeyInit() {
 	APP_GET_DATA(vFixChromiumBrowser, 0);
 	APP_GET_DATA(vDarkMode, 0);
 	APP_GET_DATA(vAutoExcludeOnEnglish, 0);
-	loadExcludedApps();
+	loadSpecialCases();
 
 	// Register the startup entry only after vRunAsAdmin has been loaded: the
 	// admin mode uses a scheduled task, the normal mode uses the Run key.
@@ -265,13 +451,10 @@ void OpenKeyInit() {
 	hMouseHook = SetWindowsHookEx(WH_MOUSE_LL, mouseHookProcess, hInstance, 0);
 	hSystemEvent = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, NULL, winEventProcCallback, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
 
-	// If the application in the foreground when OpenKey starts is excluded from
-	// Vietnamese typing, begin in English mode (restored when leaving the app).
+	// If the application in the foreground when ViKey starts has a special-case
+	// rule, apply it right away (it is restored when leaving the application).
 	const string startupApp = OpenKeyHelper::getFrontMostAppExecuteName();
-	if (isExcludedApp(startupApp)) {
-		_languageBeforeExcluded = vLanguage;
-		vLanguage = 0;
-	}
+	applySpecialCaseRules(startupApp, true);
 }
 
 void saveSmartSwitchKeyData() {
@@ -807,25 +990,20 @@ LRESULT CALLBACK mouseHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 VOID CALLBACK winEventProcCallback(HWINEVENTHOOK hWinEventHook, DWORD dwEvent, HWND hwnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime) {
 	string& exe = OpenKeyHelper::getFrontMostAppExecuteName();
 
-	// Applications in the exclusion list always type English. The language used
-	// before entering the excluded app is restored when moving to another app.
-	if (isExcludedApp(exe)) {
+	// Special cases (per-application language / code table / input type / mechanism).
+	// An explicit language or code table rule wins over the smart switch memory.
+	const int scIdx = findSpecialCase(exe);
+	const SpecialCase* sc = (scIdx >= 0) ? &_specialCases[scIdx] : nullptr;
+	const bool explicitRule = (sc != nullptr && (sc->lang >= 0 || sc->code >= 0));
+	applySpecialCaseRules(exe, false);
+	if (explicitRule) {
 		vTempOffEngine(false);
 		startNewSession();
-		if (_languageBeforeExcluded < 0)
-			_languageBeforeExcluded = vLanguage;
-		if (vLanguage != 0) {
-			vLanguage = 0;
-			AppDelegate::getInstance()->onInputMethodChangedFromHotKey();
+		if (vSupportMetroApp && exe.compare("ApplicationFrameHost.exe") == 0) {//Metro App
+			SendMessage(HWND_BROADCAST, WM_CHAR, VK_BACK, 0L);
+			SendMessage(HWND_BROADCAST, WM_CHAR, VK_BACK, 0L);
 		}
 		return;
-	}
-	if (_languageBeforeExcluded >= 0) {
-		if (vLanguage != _languageBeforeExcluded) {
-			vLanguage = _languageBeforeExcluded;
-			AppDelegate::getInstance()->onInputMethodChangedFromHotKey();
-		}
-		_languageBeforeExcluded = -1;
 	}
 
 	//smart switch key

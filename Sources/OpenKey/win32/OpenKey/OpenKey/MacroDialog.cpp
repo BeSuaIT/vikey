@@ -203,7 +203,7 @@ void MacroDialog::wrapField(HWND ctrl, RECT& field, int radius) {
 }
 
 void MacroDialog::applyTheme() {
-	UITheme::apply(hDlg, vDarkMode != 0);
+	UITheme::apply(hDlg, UITheme::resolveDark(vDarkMode));
 	if (listMacro) {
 		const UIStyle::Palette& p = UIStyle::palette();
 		ListView_SetBkColor(listMacro, p.editBg);

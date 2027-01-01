@@ -89,10 +89,21 @@ extern int vFixChromiumBrowser;
 extern int vDarkMode;
 extern int vAutoExcludeOnEnglish;
 
-//app exclusion list (always type English in these applications), implemented in OpenKey.cpp
-extern vector<string>& getExcludedApps();
+// Special cases: per-application overrides (language, code table, input type,
+// key sending mechanism), implemented in OpenKey.cpp. -1 means "use default".
+struct SpecialCase {
+	string exe;
+	int lang;   // -1 default, 0 always English, 1 always Vietnamese
+	int code;   // -1 default, else code table index
+	int input;  // -1 default, else input type index
+	int mech;   // -1 default, 0 clipboard, 1 send keys step by step
+};
+extern vector<SpecialCase>& getSpecialCases();
+extern int findSpecialCase(const string& exeName);
+extern bool upsertSpecialCase(const SpecialCase& sc);
+extern bool removeSpecialCase(const string& exeName);
+extern void saveSpecialCases();
 extern bool isExcludedApp(const string& exeName);
 extern bool addExcludedApp(const string& exeName);
 extern bool removeExcludedApp(const string& exeName);
-extern void saveExcludedApps();
 extern void onLanguageChangedForExcludedApps(const int& language);

@@ -24,7 +24,7 @@ private:
 		std::vector<RECT> dividers;   // separator lines, page pixel coords
 		std::vector<FieldBox> fields; // rounded input frames (edit / list), page pixel coords
 	};
-	HWND hTabPage1, hTabPage2, hTabPage3, hTabPage4;
+	HWND hTabPage1, hTabPage2, hTabPage3;
 	int currentTab = 0;
 	int hoverTab = -1;
 	bool linkHover = false;
@@ -32,8 +32,8 @@ private:
 	RECT rcHeaderCard = { 0, 0, 0, 0 };
 	RECT rcTabsTrack = { 0, 0, 0, 0 };
 	RECT rcContentCard = { 0, 0, 0, 0 };
-	RECT tabRects[4] = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } };
-	PageDecor pageDecor[4];
+	RECT tabRects[3] = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } };
+	PageDecor pageDecor[3];
 	HWND focusedField = NULL;
 	HWND comboBoxInputType;
 	HWND comboBoxTableCode;
@@ -53,10 +53,10 @@ private:
 	//"Hệ thống" tab
 	HWND checkShowOnStartup, checkRunWithWindows, checkCreateDesktopShortcut, checkRunAsAdmin,
 		checkCheckNewVersion, checkSupportMetroApp, checkUseClipboard, checkModernIcon, checkFixChromium;
-	HWND checkDarkMode;
+	HWND checkAutoExclude;
+	HWND comboThemeMode;
+	HWND btnSpecialCases;
 	HWND hUpdateButton;
-	//"Loại trừ" tab
-	HWND listExcludedApps, checkAutoExclude;
 private:
 	void initDialog();
 	HWND pageHwnd(int index) const;
@@ -65,7 +65,6 @@ private:
 	void layoutGeneralPage();
 	void layoutHotkeyPage();
 	void layoutSystemPage();
-	void layoutExcludePage();
 	void moveCtrl(HWND ctrl, int x, int y, int w, int h);
 	void placeField(int pageIndex, HWND ctrl, int x, int y, int w, int h);
 	void setFocusedField(HWND ctrl);
@@ -81,10 +80,6 @@ private:
 	void onCharacter(const HWND& hWnd, const UINT16& keyCode);
 	void setSwitchKeyText(const HWND& hWnd, const UINT16& keyCode);
 	void updateHotkeySummary();
-	void refreshExcludedList();
-	void onAddExcludedFile();
-	void onAddForegroundApp();
-	void onRemoveExcludedApp();
 	void applyTheme();
 	void onUpdateButton();
 	void requestRestartAsAdmin();

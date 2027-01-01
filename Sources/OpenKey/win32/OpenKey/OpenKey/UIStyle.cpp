@@ -15,6 +15,7 @@ UIStyle: flat, rounded, anti-aliased look for the Win32 settings dialog.
 #include <gdiplus.h>
 #include <commctrl.h>
 #include <map>
+#include <math.h>
 
 #pragma comment(lib, "gdiplus.lib")
 #pragma comment(lib, "comctl32.lib")
@@ -280,6 +281,7 @@ ButtonVariant buttonVariant(int ctrlId) {
     case IDBUTTON_OK:                // 2: main dialog "Đóng"
     case IDC_BUTTON_CONVERT_BUTTON:  // 1087: "Chuyển mã"
     case IDC_BUTTON_ABOUT_CLOSE:     // 1088: About dialog "Đóng"
+    case IDC_BUTTON_SPECIAL_CLOSE:   // 1095: special cases dialog "Đóng"
         return ButtonPrimary;
     case IDBUTTON_EXIT:
         return ButtonDanger;
@@ -395,6 +397,80 @@ static void paintGroupBox(HWND hwnd, HDC hdc, bool onCard) {
     }
 }
 
+// Small vector icons for the icon-only buttons (three dots, refresh, browse, pick).
+static bool drawButtonIcon(HDC hdc, int ctrlId, const RECT& br, COLORREF color, float px) {
+    if (ctrlId != IDC_BUTTON_SPECIAL_CASES && ctrlId != IDC_BUTTON_SPECIAL_REFRESH &&
+        ctrlId != IDC_BUTTON_SPECIAL_BROWSE && ctrlId != IDC_BUTTON_SPECIAL_PICK) {
+        return false;
+    }
+    Graphics g(hdc);
+    g.SetSmoothingMode(SmoothingModeAntiAlias);
+    const float cx = (br.left + br.right) / 2.0f;
+    const float cy = (br.top + br.bottom) / 2.0f;
+    const Color col(255, GetRValue(color), GetGValue(color), GetBValue(color));
+
+    if (ctrlId == IDC_BUTTON_SPECIAL_CASES) {
+        SolidBrush b(col);
+        const float r = 1.7f * px;
+        for (int i = -1; i <= 1; i++) {
+            g.FillEllipse(&b, cx + i * 6.0f * px - r, cy - r, r * 2, r * 2);
+        }
+        return true;
+    }
+    if (ctrlId == IDC_BUTTON_SPECIAL_REFRESH) {
+        Pen pen(col, 1.5f * px);
+        pen.SetStartCap(LineCapRound);
+        pen.SetEndCap(LineCapRound);
+        pen.SetLineJoin(LineJoinRound);
+        const float r = 4.8f * px;
+        const float endDeg = 240.0f;
+        g.DrawArc(&pen, cx - r, cy - r, r * 2, r * 2, -40.0f, 280.0f);
+        const float a = endDeg * 3.14159265f / 180.0f;
+        const float ex = cx + r * cosf(a);
+        const float ey = cy + r * sinf(a);
+        // tangent direction (clockwise sweep), arrow head points backwards along it
+        const float bx = sinf(a), by = -cosf(a);
+        const float len = 4.4f * px;
+        for (int s = -1; s <= 1; s += 2) {
+            const float ang = 0.45f * (float)s;
+            const float hx = bx * cosf(ang) - by * sinf(ang);
+            const float hy = bx * sinf(ang) + by * cosf(ang);
+            g.DrawLine(&pen, ex, ey, ex - hx * len, ey - hy * len);
+        }
+        return true;
+    }
+    if (ctrlId == IDC_BUTTON_SPECIAL_BROWSE) {
+        Pen pen(col, 1.4f * px);
+        pen.SetLineJoin(LineJoinRound);
+        pen.SetStartCap(LineCapRound);
+        pen.SetEndCap(LineCapRound);
+        PointF pts[6] = {
+            { cx - 6.0f * px, cy + 4.4f * px },
+            { cx - 6.0f * px, cy - 3.8f * px },
+            { cx - 1.6f * px, cy - 3.8f * px },
+            { cx - 0.2f * px, cy - 1.6f * px },
+            { cx + 6.0f * px, cy - 1.6f * px },
+            { cx + 6.0f * px, cy + 4.4f * px }
+        };
+        g.DrawLines(&pen, pts, 6);
+        g.DrawLine(&pen, cx - 6.0f * px, cy + 4.4f * px, cx + 6.0f * px, cy + 4.4f * px);
+        return true;
+    }
+    if (ctrlId == IDC_BUTTON_SPECIAL_PICK) {
+        Pen pen(col, 1.4f * px);
+        pen.SetStartCap(LineCapRound);
+        pen.SetEndCap(LineCapRound);
+        const float r = 3.8f * px;
+        g.DrawEllipse(&pen, cx - r, cy - r, r * 2, r * 2);
+        g.DrawLine(&pen, cx, cy - 6.4f * px, cx, cy - r - 0.8f * px);
+        g.DrawLine(&pen, cx, cy + r + 0.8f * px, cx, cy + 6.4f * px);
+        g.DrawLine(&pen, cx - 6.4f * px, cy, cx - r - 0.8f * px, cy);
+        g.DrawLine(&pen, cx + r + 0.8f * px, cy, cx + 6.4f * px, cy);
+        return true;
+    }
+    return false;
+}
+
 static void paintButton(HWND hwnd, HDC hdc, const CtlState& st, bool onCard) {
     RECT rc;
     GetClientRect(hwnd, &rc);
@@ -445,7 +521,9 @@ static void paintButton(HWND hwnd, HDC hdc, const CtlState& st, bool onCard) {
         const COLORREF border = !enabled ? p.cardBorder : (st.hover ? blendColor(p.buttonBorder, p.text, 0.25f) : p.buttonBorder);
         fillRoundRect(hdc, br, radius, bg, border, 1.0f * px);
         const COLORREF tc = !enabled ? p.textDisabled : (variant == ButtonDanger ? p.danger : p.text);
-        drawText(hdc, text, br, tc, fontRegular(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+        if (!drawButtonIcon(hdc, GetDlgCtrlID(hwnd), br, tc, px)) {
+            drawText(hdc, text, br, tc, fontRegular(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+        }
         if (focused) {
             RECT fr = br;
             InflateRect(&fr, -scale(4), -scale(4));

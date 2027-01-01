@@ -69,7 +69,6 @@ HWND MainControlDialog::pageHwnd(int index) const {
     case 0: return hTabPage1;
     case 1: return hTabPage2;
     case 2: return hTabPage3;
-    case 3: return hTabPage4;
     }
     return NULL;
 }
@@ -79,7 +78,6 @@ int MainControlDialog::pageIndexFor(HWND page) const {
     if (page == hTabPage1) return 0;
     if (page == hTabPage2) return 1;
     if (page == hTabPage3) return 2;
-    if (page == hTabPage4) return 3;
     return -1;
 }
 
@@ -125,7 +123,6 @@ void MainControlDialog::initDialog() {
     hTabPage1 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_GENERAL), hDlg, tabPageEventProc, (LPARAM)this);
     hTabPage2 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_HOTKEY), hDlg, tabPageEventProc, (LPARAM)this);
     hTabPage3 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_SYSTEM), hDlg, tabPageEventProc, (LPARAM)this);
-    hTabPage4 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_EXCLUDE), hDlg, tabPageEventProc, (LPARAM)this);
 
     /*------------ tab "Cơ bản" -------------*/
     checkSpelling = GetDlgItem(hTabPage1, IDC_CHECK_SPELLING);
@@ -238,11 +235,17 @@ void MainControlDialog::initDialog() {
 
     hUpdateButton = GetDlgItem(hTabPage3, IDC_BUTTON_CHECK_UPDATE);
 
-    checkDarkMode = GetDlgItem(hTabPage3, IDC_CHECK_DARK_MODE);
+    checkAutoExclude = GetDlgItem(hTabPage3, IDC_CHECK_AUTO_EXCLUDE);
+    createToolTip(checkAutoExclude, L"Tự động thêm ứng dụng vào \"Trường hợp đặc biệt\" (luôn gõ tiếng Anh) khi bạn chuyển sang tiếng Anh, và bỏ khi chuyển lại tiếng Việt.");
 
-    /*------------ tab "Loại trừ" -------------*/
-    listExcludedApps = GetDlgItem(hTabPage4, IDC_LIST_EXCLUDED_APPS);
-    checkAutoExclude = GetDlgItem(hTabPage4, IDC_CHECK_AUTO_EXCLUDE);
+    comboThemeMode = GetDlgItem(hTabPage3, IDC_COMBO_THEME_MODE);
+    SendMessage(comboThemeMode, CB_ADDSTRING, 0, (LPARAM)L"Theo hệ thống");
+    SendMessage(comboThemeMode, CB_ADDSTRING, 0, (LPARAM)L"Sáng");
+    SendMessage(comboThemeMode, CB_ADDSTRING, 0, (LPARAM)L"Tối");
+    createToolTip(comboThemeMode, L"Chế độ màu giao diện: theo Windows, luôn sáng hoặc luôn tối");
+
+    btnSpecialCases = GetDlgItem(hTabPage3, IDC_BUTTON_SPECIAL_CASES);
+    createToolTip(btnSpecialCases, L"Cấu hình \"Trường hợp đặc biệt\" cho từng ứng dụng");
 
     layoutAll();
     fillData();
@@ -296,7 +299,7 @@ void MainControlDialog::setFocusedField(HWND ctrl) {
     if (focusedField == ctrl) return;
     HWND old = focusedField;
     focusedField = ctrl;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) {
         for (const FieldBox& fb : pageDecor[i].fields) {
             if (fb.ctrl == old || fb.ctrl == focusedField) {
                 InvalidateRect(pageHwnd(i), &fb.rc, FALSE);
@@ -332,9 +335,9 @@ void MainControlDialog::layoutAll() {
         const int top = rcTabsTrack.top + S(3);
         const int gap = S(2);
         const int innerW = (rcTabsTrack.right - S(3)) - left;
-        const int tabW = (innerW - gap * 3) / 4;
+        const int tabW = (innerW - gap * 2) / 3;
         const int tabH = (rcTabsTrack.bottom - S(3)) - top;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 3; i++) {
             const int l = left + i * (tabW + gap);
             tabRects[i] = { l, top, l + tabW, top + tabH };
         }
@@ -342,7 +345,7 @@ void MainControlDialog::layoutAll() {
     RECT rcPage = { S(32), S(224), S(608), S(488) };
     const int pageW = rcPage.right - rcPage.left;
     const int pageH = rcPage.bottom - rcPage.top;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) {
         SetWindowPos(pageHwnd(i), 0, rcPage.left, rcPage.top, pageW, pageH, SWP_NOZORDER | SWP_NOACTIVATE | SWP_HIDEWINDOW);
     }
 
@@ -367,7 +370,7 @@ void MainControlDialog::layoutAll() {
     if (staticHotkeySummary) {
         SendMessageW(staticHotkeySummary, WM_SETFONT, (WPARAM)UIStyle::fontSemibold(), FALSE);
     }
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) {
         HWND page = pageHwnd(i);
         for (HWND c = GetWindow(page, GW_CHILD); c; c = GetWindow(c, GW_HWNDNEXT)) {
             wchar_t cls[32] = { 0 };
@@ -387,7 +390,7 @@ void MainControlDialog::layoutAll() {
     // ---- header card controls ----
     auto placeCombo = [&](HWND combo, int yLogical) -> int {
         if (!combo) return S(30);
-        SetWindowPos(combo, NULL, S(120), S(yLogical), S(234), S(30), SWP_NOZORDER | SWP_NOACTIVATE);
+        SetWindowPos(combo, NULL, S(120), S(yLogical), S(366), S(30), SWP_NOZORDER | SWP_NOACTIVATE);
         return S(30);
     };
     const int ch1 = placeCombo(comboBoxTableCode, 28);
@@ -408,8 +411,9 @@ void MainControlDialog::layoutAll() {
     moveCtrl(checkVietnamese, 120, 98, 112, 28);
     moveCtrl(checkEnglish, 238, 98, 100, 28);
 
-    moveCtrl(GetDlgItem(hDlg, IDBUTTON_OK), 504, 28, 100, 34);
-    moveCtrl(GetDlgItem(hDlg, IDBUTTON_EXIT), 504, 72, 100, 34);
+    // two action buttons share the same rows and heights as the two drop-downs
+    moveCtrl(GetDlgItem(hDlg, IDBUTTON_OK), 504, 28, 100, 30);
+    moveCtrl(GetDlgItem(hDlg, IDBUTTON_EXIT), 504, 64, 100, 30);
 
     // ---- footer ----
     moveCtrl(GetDlgItem(hDlg, ID_BTN_DEFAULT), 20, 512, 96, 34);
@@ -425,7 +429,6 @@ void MainControlDialog::layoutAll() {
     layoutGeneralPage();
     layoutHotkeyPage();
     layoutSystemPage();
-    layoutExcludePage();
     selectTab(currentTab);
 }
 
@@ -511,39 +514,33 @@ void MainControlDialog::layoutSystemPage() {
 
     const int c1 = Layout::COL1_X, c2 = Layout::COL2_X;
     const int w1 = Layout::COL1_W, w2 = Layout::COL2_W;
-    const int rows[5] = { 2, 30, 58, 86, 114 };
-    moveCtrl(checkRunWithWindows,        c1, rows[0], w1, Layout::ROW_H);
-    moveCtrl(checkRunAsAdmin,            c1, rows[1], w1, Layout::ROW_H);
-    moveCtrl(checkShowOnStartup,         c1, rows[2], w1, Layout::ROW_H);
-    moveCtrl(checkCreateDesktopShortcut, c1, rows[3], w1, Layout::ROW_H);
-    moveCtrl(checkModernIcon,            c2, rows[0], w2, Layout::ROW_H);
-    moveCtrl(checkFixChromium,           c2, rows[1], w2, Layout::ROW_H);
-    moveCtrl(checkSupportMetroApp,       c2, rows[2], w2, Layout::ROW_H);
-    moveCtrl(checkUseClipboard,          c2, rows[3], w2, Layout::ROW_H);
-    moveCtrl(checkDarkMode,              c2, rows[4], w2, Layout::ROW_H);
+    const int leftRows[4] = { 2, 30, 58, 86 };
+    moveCtrl(checkRunAsAdmin,            c1, leftRows[0], w1, Layout::ROW_H);
+    moveCtrl(checkRunWithWindows,        c1, leftRows[1], w1, Layout::ROW_H);
+    moveCtrl(checkShowOnStartup,         c1, leftRows[2], w1, Layout::ROW_H);
+    moveCtrl(checkCreateDesktopShortcut, c1, leftRows[3], w1, Layout::ROW_H);
+    const int rightRows[5] = { 2, 30, 58, 86, 114 };
+    moveCtrl(checkModernIcon,            c2, rightRows[0], w2, Layout::ROW_H);
+    moveCtrl(checkFixChromium,           c2, rightRows[1], w2, Layout::ROW_H);
+    moveCtrl(checkSupportMetroApp,       c2, rightRows[2], w2, Layout::ROW_H);
+    moveCtrl(checkUseClipboard,          c2, rightRows[3], w2, Layout::ROW_H);
+    moveCtrl(checkAutoExclude,           c2, rightRows[4], w2, Layout::ROW_H);
 
-    pageDecor[2].dividers.push_back(RECT{ S(8), S(150), S(Layout::PAGE_W - 8), S(151) });
-    moveCtrl(checkCheckNewVersion, c1, 166, w1, Layout::ROW_H);
-    moveCtrl(hUpdateButton, c2, 162, 150, 30);
-    HWND footnote = findStatic(hTabPage3, L"Cài đặt được lưu");
-    moveCtrl(footnote, 8, 214, 560, 20);
-}
+    // "Chế độ màu" row (left column)
+    HWND lblTheme = findStatic(hTabPage3, L"Chế độ màu:");
+    moveCtrl(lblTheme, c1, 116, 70, 30);
+    moveCtrl(comboThemeMode, 84, 116, 180, 30);
 
-void MainControlDialog::layoutExcludePage() {
-    pageDecor[3].dividers.clear();
-    pageDecor[3].fields.clear();
+    // "Trường hợp đặc biệt" row (right column)
+    HWND lblSpecial = findStatic(hTabPage3, L"Trường hợp đặc biệt:");
+    moveCtrl(lblSpecial, c2 + 28, 144, 152, 30);
+    moveCtrl(btnSpecialCases, 484, 144, 40, 30);
 
-    HWND label = findStatic(hTabPage4, L"Ứng dụng trong danh sách");
-    moveCtrl(label, 8, 2, 560, 20);
-    placeField(3, listExcludedApps, 8, 26, 560, 128);
-    if (listExcludedApps) {
-        SendMessageW(listExcludedApps, LB_SETITEMHEIGHT, 0, S(24));
-    }
-    moveCtrl(GetDlgItem(hTabPage4, IDC_BUTTON_ADD_EXCLUDED), 8, 164, 96, 30);
-    moveCtrl(GetDlgItem(hTabPage4, IDC_BUTTON_ADD_FOREGROUND), 112, 164, 160, 30);
-    moveCtrl(GetDlgItem(hTabPage4, IDC_BUTTON_REMOVE_EXCLUDED), 280, 164, 72, 30);
-    pageDecor[3].dividers.push_back(RECT{ S(8), S(210), S(Layout::PAGE_W - 8), S(211) });
-    moveCtrl(checkAutoExclude, 8, 222, 560, Layout::ROW_H);
+    pageDecor[2].dividers.push_back(RECT{ S(8), S(184), S(Layout::PAGE_W - 8), S(185) });
+    HWND lblUpdate = findStatic(hTabPage3, L"Cập nhật");
+    moveCtrl(lblUpdate, 8, 190, 160, 18);
+    moveCtrl(checkCheckNewVersion, c1, 214, w1, Layout::ROW_H);
+    moveCtrl(hUpdateButton, c2, 210, 150, 30);
 }
 
 // ---------------------------------------------------------------------------
@@ -551,11 +548,16 @@ void MainControlDialog::layoutExcludePage() {
 // ---------------------------------------------------------------------------
 bool MainControlDialog::isMutedStatic(HWND ctrl) const {
     if (!ctrl) return true;
-    return GetDlgCtrlID(ctrl) != IDC_STATIC_HOTKEY_SUMMARY;
+    if (GetDlgCtrlID(ctrl) == IDC_STATIC_HOTKEY_SUMMARY) return false;
+    wchar_t txt[128] = { 0 };
+    GetWindowTextW(ctrl, txt, 127);
+    static const wchar_t* kSpecialPrefix = L"Trường hợp đặc biệt";
+    if (wcsncmp(txt, kSpecialPrefix, wcslen(kSpecialPrefix)) == 0) return false;
+    return true;
 }
 
 int MainControlDialog::hitTestTab(int x, int y) const {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) {
         if (pointInRect(tabRects[i], x, y)) return i;
     }
     return -1;
@@ -581,8 +583,8 @@ void MainControlDialog::drawMain(HDC hdc, const RECT& clip) {
 
     // tab strip
     UIStyle::fillRoundRect(mem, rcTabsTrack, S(10), p.trackBg, UIStyle::NO_COLOR);
-    static const wchar_t* tabs[4] = { L"Cơ bản", L"Phím tắt", L"Hệ thống", L"Loại trừ" };
-    for (int i = 0; i < 4; i++) {
+    static const wchar_t* tabs[3] = { L"Cơ bản", L"Phím tắt", L"Hệ thống" };
+    for (int i = 0; i < 3; i++) {
         const bool active = (i == currentTab);
         if (active) {
             UIStyle::fillRoundRect(mem, tabRects[i], S(8), p.pillBg, p.pillBorder, 1.0f * px);
@@ -659,9 +661,9 @@ void MainControlDialog::redrawAll() {
 
 void MainControlDialog::selectTab(int index) {
     if (index < 0) index = 0;
-    if (index > 3) index = 3;
+    if (index > 2) index = 2;
     currentTab = index;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) {
         ShowWindow(pageHwnd(i), (i == index) ? SW_SHOW : SW_HIDE);
     }
     if (HWND page = pageHwnd(index)) {
@@ -794,14 +796,8 @@ INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
         case IDC_BUTTON_HELP:
             ShellExecute(NULL, _T("open"), VIKEY_HELP_URL, NULL, NULL, SW_SHOWNORMAL);
             break;
-        case IDC_BUTTON_ADD_EXCLUDED:
-            onAddExcludedFile();
-            break;
-        case IDC_BUTTON_ADD_FOREGROUND:
-            onAddForegroundApp();
-            break;
-        case IDC_BUTTON_REMOVE_EXCLUDED:
-            onRemoveExcludedApp();
+        case IDC_BUTTON_SPECIAL_CASES:
+            if (HIWORD(wParam) == BN_CLICKED) AppDelegate::getInstance()->onSpecialCases();
             break;
         default:
             if (HIWORD(wParam) == CBN_SELCHANGE) {
@@ -824,25 +820,6 @@ INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
                 if (focusedField == (HWND)lParam) setFocusedField(NULL);
             }
             break;
-        }
-        break;
-    }
-    case WM_DRAWITEM: {
-        LPDRAWITEMSTRUCT dis = (LPDRAWITEMSTRUCT)lParam;
-        if (dis && dis->CtlID == IDC_LIST_EXCLUDED_APPS) {
-            const UIStyle::Palette& p = UIStyle::palette();
-            const bool sel = (dis->itemState & ODS_SELECTED) != 0;
-            UIStyle::fillSolid(dis->hDC, dis->rcItem, sel ? p.accentSoft : p.editBg);
-            if (dis->itemID != (UINT)-1) {
-                wchar_t buf[512] = { 0 };
-                SendMessageW(dis->hwndItem, LB_GETTEXT, dis->itemID, (LPARAM)buf);
-                RECT tr = dis->rcItem;
-                tr.left += S(10);
-                tr.right -= S(6);
-                UIStyle::drawText(dis->hDC, buf, tr, sel ? p.text : p.text, UIStyle::fontRegular(),
-                    DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
-            }
-            return TRUE;
         }
         break;
     }
@@ -953,10 +930,16 @@ void MainControlDialog::fillData() {
     SendMessage(checkCheckNewVersion, BM_SETCHECK, vCheckNewVersion ? 1 : 0, 0);
     SendMessage(checkUseClipboard, BM_SETCHECK, vSendKeyStepByStep ? 0 : 1, 0);
     SendMessage(checkFixChromium, BM_SETCHECK, vFixChromiumBrowser ? 1 : 0, 0);
-    SendMessage(checkDarkMode, BM_SETCHECK, vDarkMode ? 1 : 0, 0);
 
     SendMessage(checkAutoExclude, BM_SETCHECK, vAutoExcludeOnEnglish ? 1 : 0, 0);
-    refreshExcludedList();
+
+    // colour mode: index 0 = follow Windows (vDarkMode 2), 1 = light (0), 2 = dark (1)
+    {
+        int mode = vDarkMode;
+        if (mode < 0 || mode > 2) mode = 0;
+        const int themeIdx = (mode == 2) ? 0 : (mode == 0 ? 1 : 2);
+        SendMessage(comboThemeMode, CB_SETCURSEL, themeIdx, 0);
+    }
 
     EnableWindow(checkRestoreIfWrongSpelling, vCheckSpelling);
     EnableWindow(checkAllowZWJF, vCheckSpelling);
@@ -967,80 +950,12 @@ void MainControlDialog::fillData() {
 }
 
 void MainControlDialog::applyTheme() {
-    UITheme::apply(hDlg, vDarkMode != 0);
+    UITheme::apply(hDlg, UITheme::resolveDark(vDarkMode));
     // pages are children of the main dialog, make sure they repaint too
     InvalidateRect(hTabPage1, NULL, TRUE);
     InvalidateRect(hTabPage2, NULL, TRUE);
     InvalidateRect(hTabPage3, NULL, TRUE);
-    InvalidateRect(hTabPage4, NULL, TRUE);
     redrawAll();
-}
-
-void MainControlDialog::refreshExcludedList() {
-    if (!listExcludedApps) return;
-    SendMessage(listExcludedApps, LB_RESETCONTENT, 0, 0);
-    vector<string>& apps = getExcludedApps();
-    for (size_t i = 0; i < apps.size(); i++) {
-        wstring item = utf8ToWideString(apps[i]);
-        SendMessage(listExcludedApps, LB_ADDSTRING, 0, (LPARAM)item.c_str());
-    }
-    InvalidateRect(listExcludedApps, NULL, TRUE);
-}
-
-void MainControlDialog::onAddExcludedFile() {
-    wchar_t fileBuffer[4096] = { 0 };
-    OPENFILENAMEW ofn = { 0 };
-    ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = hDlg;
-    ofn.lpstrFilter = L"Ứng dụng (*.exe)\0*.exe\0Tất cả tệp (*.*)\0*.*\0";
-    ofn.lpstrFile = fileBuffer;
-    ofn.nMaxFile = 4096;
-    ofn.lpstrTitle = L"Chọn ứng dụng cần loại trừ";
-    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_ALLOWMULTISELECT | OFN_EXPLORER;
-    if (!GetOpenFileNameW(&ofn)) return;
-
-    // With OFN_ALLOWMULTISELECT: first string is the folder, following strings are
-    // file names; with a single selection the first string is the full path.
-    wstring dir = fileBuffer;
-    const wchar_t* p = fileBuffer + dir.size() + 1;
-    if (*p == 0) {
-        size_t slash = dir.find_last_of(L"\\/");
-        wstring name = (slash == wstring::npos) ? dir : dir.substr(slash + 1);
-        if (addExcludedApp(wideStringToUtf8(name))) {
-            // nothing else
-        }
-    } else {
-        while (*p) {
-            wstring name = p;
-            addExcludedApp(wideStringToUtf8(name));
-            p += name.size() + 1;
-        }
-    }
-    refreshExcludedList();
-}
-
-void MainControlDialog::onAddForegroundApp() {
-    string exe = OpenKeyHelper::getFrontMostAppExecuteName();
-    if (exe.empty() || _stricmp(exe.c_str(), "UnknownProgram") == 0 || _stricmp(exe.c_str(), "TheOpenKeyProject") == 0) {
-        MessageBox(hDlg, _T("Không xác định được ứng dụng đang mở."), _T("ViKey"), MB_ICONINFORMATION | MB_OK);
-        return;
-    }
-    if (!addExcludedApp(exe)) {
-        MessageBox(hDlg, _T("Ứng dụng này đã có trong danh sách hoặc không thể thêm."), _T("ViKey"), MB_ICONINFORMATION | MB_OK);
-    }
-    refreshExcludedList();
-}
-
-void MainControlDialog::onRemoveExcludedApp() {
-    int sel = (int)SendMessage(listExcludedApps, LB_GETCURSEL, 0, 0);
-    if (sel == LB_ERR) return;
-    int len = (int)SendMessage(listExcludedApps, LB_GETTEXTLEN, sel, 0);
-    if (len < 0) return;
-    wstring item(len, L'\0');
-    SendMessage(listExcludedApps, LB_GETTEXT, sel, (LPARAM)&item[0]);
-    if (removeExcludedApp(wideStringToUtf8(item))) {
-        refreshExcludedList();
-    }
 }
 
 void MainControlDialog::setSwitchKey(const unsigned short& code) {
@@ -1083,6 +998,12 @@ void MainControlDialog::onComboBoxSelected(const HWND& hCombobox, const int& com
             setAppInputMethodStatus(OpenKeyHelper::getFrontMostAppExecuteName(), vLanguage | (vCodeTable << 1));
             saveSmartSwitchKeyData();
         }
+    }
+    else if (hCombobox == comboThemeMode) {
+        const int idx = (int)SendMessage(hCombobox, CB_GETCURSEL, 0, 0);
+        const int mode = (idx == 0) ? 2 : (idx == 1 ? 0 : 1); // 0: theo hệ thống, 1: sáng, 2: tối
+        APP_SET_DATA(vDarkMode, mode);
+        applyTheme();
     }
     SystemTrayHelper::updateData();
 }
@@ -1276,11 +1197,6 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
     else if (hWnd == checkFixChromium) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
         APP_SET_DATA(vFixChromiumBrowser, val ? 1 : 0);
-    }
-    else if (hWnd == checkDarkMode) {
-        val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
-        APP_SET_DATA(vDarkMode, val ? 1 : 0);
-        applyTheme();
     }
     else if (hWnd == checkAutoExclude) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);

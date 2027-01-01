@@ -7,6 +7,11 @@
 - Cửa sổ chính bố trí theo pixel tự tính theo DPI, căn lề và khoảng cách đều nhau; phần đầu gọn hơn, liên kết GitHub ở chân trang.
 - Hộp thoại Giới thiệu được vẽ lại (thẻ bo góc, liên kết bấm được); hộp thoại Gõ tắt và Công cụ chuyển mã dùng chung phong cách và hỗ trợ chế độ tối.
 - Chuyển đổi sáng/tối áp dụng ngay cho toàn bộ cửa sổ; các hộp thoại phụ cũng theo chế độ tối.
+- Ô chọn Bảng mã / Kiểu gõ kéo dài gần tới hai nút Đóng / Thoát; hai nút này cùng hàng và cùng chiều cao với ô chọn.
+- Tab **Hệ thống** làm lại theo bố cục EVKey: Chạy với quyền Admin, Khởi động cùng Windows, Hiện cửa sổ cài đặt khi khởi động, Tạo biểu tượng Desktop, Chế độ màu (Theo hệ thống / Sáng / Tối), các tuỳ chọn Metro/Chromium/Clipboard/icon hiện đại, Loại trừ ứng dụng tự động, nút **Trường hợp đặc biệt** và mục Cập nhật (Kiểm tra cập nhật lúc khởi động + nút Kiểm tra cập nhật).
+- Bỏ tab "Loại trừ" riêng; chuyển thành cửa sổ **Trường hợp đặc biệt** mở từ nút ba chấm (⋯) trong tab Hệ thống: chọn ứng dụng đang mở / chọn tệp .exe, đặt Tiếng Việt (Mặc định / Luôn Tắt / Luôn Bật), Bảng mã, Kiểu gõ, Cơ chế (Mặc định / Clipboard / Gửi phím), bảng danh sách có biểu tượng ứng dụng và nút Thêm / Xóa.
+- Engine áp dụng quy tắc "Trường hợp đặc biệt" khi chuyển ứng dụng và khôi phục thiết lập trước đó khi rời ứng dụng; tương thích và tự chuyển đổi danh sách loại trừ ứng dụng cũ (`excludedApps` → `specialCases`).
+- Chế độ màu "Theo hệ thống" tự đọc thiết lập Sáng/Tối của Windows.
 - Thay combobox mặc định bằng điều khiển dropdown tự vẽ: ô chọn bo góc, mũi tên nét mảnh, menu xổ xuống bo góc đồng bộ ở cả chế độ sáng/tối, có trạng thái hover, dấu tích mục đang chọn, hỗ trợ bàn phím và cuộn chuột.
 - Các ô nhập liệu (phím tắt, gõ tắt, chuyển mã...) được bo góc và đổi viền accent khi focus; danh sách gõ tắt, danh sách loại trừ cũng dùng khung bo góc thống nhất.
 

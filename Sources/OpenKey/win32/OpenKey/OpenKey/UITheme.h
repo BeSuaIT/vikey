@@ -133,6 +133,25 @@ inline void apply(HWND hWnd, bool dark) {
 
 inline bool isDark() { return state().dark; }
 
+// Reads the Windows "app mode" setting (Settings > Personalization > Colors).
+// Returns true when Windows itself is configured to use dark mode for apps.
+inline bool systemUsesDarkApps() {
+	DWORD value = 1;
+	DWORD size = sizeof(value);
+	HKEY key = nullptr;
+	if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", 0, KEY_READ, &key) == ERROR_SUCCESS) {
+		RegQueryValueExW(key, L"AppsUseLightTheme", nullptr, nullptr, (LPBYTE)&value, &size);
+		RegCloseKey(key);
+	}
+	return value == 0;
+}
+
+// vDarkMode values: 0 = light, 1 = dark, 2 = follow Windows.
+inline bool resolveDark(int darkMode) {
+	if (darkMode == 2) return systemUsesDarkApps();
+	return darkMode != 0;
+}
+
 inline HBRUSH windowBrush() { return state().dark ? state().bgBrush : nullptr; }
 
 //Return value is the brush to use for WM_CTLCOLOR* messages (NULL = default).

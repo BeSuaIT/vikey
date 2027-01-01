@@ -13,6 +13,7 @@ redistribute your new version, it MUST be open source.
 -----------------------------------------------------------*/
 #include "AppDelegate.h"
 #include "ViDropdown.h"
+#include "SpecialCasesDialog.h"
 
 static AppDelegate* _instance;
 
@@ -58,7 +59,8 @@ bool AppDelegate::isDialogMsg(MSG & msg) const {
 	return (mainDialog != NULL && IsDialogMessage(mainDialog->getHwnd(), &msg)) ||
 		(macroDialog != NULL && IsDialogMessage(macroDialog->getHwnd(), &msg)) || 
 		(convertDialog != NULL && IsDialogMessage(convertDialog->getHwnd(), &msg)) || 
-		(aboutDialog != NULL && IsDialogMessage(aboutDialog->getHwnd(), &msg));
+		(aboutDialog != NULL && IsDialogMessage(aboutDialog->getHwnd(), &msg)) ||
+		(specialCasesDialog != NULL && IsDialogMessage(specialCasesDialog->getHwnd(), &msg));
 }
 
 void AppDelegate::checkUpdate() {
@@ -162,7 +164,17 @@ void AppDelegate::closeDialog(BaseDialog * dialog) {
 	} else if (convertDialog == dialog) {
 		delete convertDialog;
 		convertDialog = NULL;
+	} else if (specialCasesDialog == dialog) {
+		delete specialCasesDialog;
+		specialCasesDialog = NULL;
 	}
+}
+
+void AppDelegate::onOverrideSettingsChanged() {
+	if (mainDialog) {
+		mainDialog->fillData();
+	}
+	SystemTrayHelper::updateData();
 }
 
 void AppDelegate::onInputMethodChangedFromHotKey() {
@@ -259,6 +271,15 @@ void AppDelegate::onConvertTool() {
 		convertDialog->show();
 	} else {
 		convertDialog->bringOnTop();
+	}
+}
+
+void AppDelegate::onSpecialCases() {
+	if (specialCasesDialog == NULL) {
+		specialCasesDialog = new SpecialCasesDialog(hInstance, IDD_DIALOG_SPECIAL_CASES);
+		specialCasesDialog->show();
+	} else {
+		specialCasesDialog->bringOnTop();
 	}
 }
 
