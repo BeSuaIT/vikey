@@ -112,7 +112,7 @@
 #define IDC_CHECK14                     1018
 #define IDC_CHECK_CAPS_FIRST_CHAR       1018
 #define IDC_CHECK15                     1019
-#define IDC_CHECK_QUICK_TELEX           1019
+#define IDC_CHECK_QUICK_TELEX           1085
 #define IDC_CHECK_SMART_SWITCH_CODE     1019
 #define IDC_CHECK16                     1020
 #define IDC_CHECK_USE_MACRO             1020
@@ -121,7 +121,7 @@
 #define IDC_BUTTON1                     1022
 #define IDC_BUTTON_MACRO_TABLE          1022
 #define IDC_BUTTON_CHECK_VERSION        1022
-#define IDC_BUTTON_CONVERT_BUTTON       1022
+#define IDC_BUTTON_CONVERT_BUTTON       1087
 #define IDC_BUTTON_ADD                  1022
 #define ID_BTN_DEFAULT                  1023
 #define IDC_CHECK_MODERN_ICON           1024
@@ -133,7 +133,7 @@
 #define IDC_CHECK_ALLOW_ZJWF            1026
 #define IDC_STATIC_APP_TITLE3           1026
 #define IDC_SYSLINK_HOME_PAGE           1027
-#define IDC_CHECK_QUICK_START_CONSONANT 1027
+#define IDC_CHECK_QUICK_START_CONSONANT 1086
 #define IDC_CHECK_TEMP_OFF_OPEN_KEY     1027
 #define IDC_STATIC_APP_SUB_TITLE2       1028
 #define IDC_CHECK_QUICK_END_CONSONANT   1028
@@ -198,6 +198,7 @@
 #define IDC_BUTTON_REMOVE_EXCLUDED      1082
 #define IDC_CHECK_AUTO_EXCLUDE          1083
 #define IDC_CHECK_DARK_MODE             1084
+#define IDC_BUTTON_ABOUT_CLOSE          1088
 #define IDC_STATIC                      -1
 
 // Next default values for new objects

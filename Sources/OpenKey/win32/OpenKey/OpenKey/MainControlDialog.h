@@ -12,17 +12,31 @@ redistribute your new version, it MUST be open source.
 -----------------------------------------------------------*/
 #pragma once
 #include "BaseDialog.h"
+#include <vector>
 
 class MainControlDialog : public BaseDialog {
 private:
-	HWND hTab, hTabPage1, hTabPage2, hTabPage3, hTabPage4;
+	struct PageDecor {
+		std::vector<RECT> dividers; // separator lines, page pixel coords
+		std::vector<RECT> fields;   // rounded input frames (edit / list), page pixel coords
+	};
+	HWND hTabPage1, hTabPage2, hTabPage3, hTabPage4;
+	int currentTab = 0;
+	int hoverTab = -1;
+	bool linkHover = false;
+	RECT linkRect = { 0, 0, 0, 0 };
+	RECT rcHeaderCard = { 0, 0, 0, 0 };
+	RECT rcTabsTrack = { 0, 0, 0, 0 };
+	RECT rcContentCard = { 0, 0, 0, 0 };
+	RECT tabRects[4] = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } };
+	PageDecor pageDecor[4];
 	HWND comboBoxInputType;
 	HWND comboBoxTableCode;
 	//"Phím tắt" tab: language switch hotkey
 	HWND checkCtrl, checkAlt, checkWin, checkShift, textSwitchKey, checkBeep;
 	//"Phím tắt" tab: quick convert hotkey
 	HWND checkConvertCtrl, checkConvertAlt, checkConvertWin, checkConvertShift, textConvertKey;
-	//top "Điều khiển" group: current hotkey summary
+	//top header card: current hotkey summary
 	HWND staticHotkeySummary;
 	HWND checkVietnamese, checkEnglish;
 	//"Cơ bản" tab
@@ -40,6 +54,22 @@ private:
 	HWND listExcludedApps, checkAutoExclude;
 private:
 	void initDialog();
+	HWND pageHwnd(int index) const;
+	int pageIndexFor(HWND page) const;
+	void layoutAll();
+	void layoutGeneralPage();
+	void layoutHotkeyPage();
+	void layoutSystemPage();
+	void layoutExcludePage();
+	void moveCtrl(HWND ctrl, int x, int y, int w, int h);
+	void placeField(int pageIndex, HWND ctrl, int x, int y, int w, int h);
+	HWND findStatic(HWND page, const LPCWSTR textPrefix);
+	void selectTab(int index);
+	int hitTestTab(int x, int y) const;
+	void drawMain(HDC hdc, const RECT& clip);
+	void drawPage(HDC hdc, int pageIndex, const RECT& clip);
+	void redrawAll();
+	bool isMutedStatic(HWND ctrl) const;
 	void onComboBoxSelected(const HWND& hCombobox, const int& comboboxId);
 	void onCheckboxClicked(const HWND& hWnd);
 	void onCharacter(const HWND& hWnd, const UINT16& keyCode);
@@ -50,7 +80,6 @@ private:
 	void onAddForegroundApp();
 	void onRemoveExcludedApp();
 	void applyTheme();
-	void onTabIndexChanged();
 	void onUpdateButton();
 	void requestRestartAsAdmin();
 protected:

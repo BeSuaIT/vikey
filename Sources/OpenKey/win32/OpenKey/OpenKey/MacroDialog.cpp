@@ -14,6 +14,8 @@ redistribute your new version, it MUST be open source.
 #include "MacroDialog.h"
 #include "stdafx.h"
 #include "AppDelegate.h"
+#include "UITheme.h"
+#include "UIStyle.h"
 #include <commdlg.h>
 
 #define MAX_MACRO_BUFFER 4096
@@ -33,6 +35,40 @@ INT_PTR MacroDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPara
 		this->hDlg = hDlg;
 		initDialog();
 		return TRUE;
+	case WM_CLOSE:
+		AppDelegate::getInstance()->closeDialog(this);
+		return TRUE;
+	case WM_ERASEBKGND: {
+		HDC hdc = (HDC)wParam;
+		RECT rc;
+		GetClientRect(hDlg, &rc);
+		FillRect(hdc, &rc, UIStyle::windowBgBrush());
+		return TRUE;
+	}
+	case WM_PAINT: {
+		PAINTSTRUCT ps;
+		HDC hdc = BeginPaint(hDlg, &ps);
+		FillRect(hdc, &ps.rcPaint, UIStyle::windowBgBrush());
+		EndPaint(hDlg, &ps);
+		return TRUE;
+	}
+	case WM_CTLCOLORSTATIC:
+	case WM_CTLCOLORBTN: {
+		const UIStyle::Palette& p = UIStyle::palette();
+		HDC hdc = (HDC)wParam;
+		SetBkMode(hdc, TRANSPARENT);
+		SetTextColor(hdc, p.text);
+		SetBkColor(hdc, p.windowBg);
+		return (INT_PTR)UIStyle::windowBgBrush();
+	}
+	case WM_CTLCOLOREDIT:
+	case WM_CTLCOLORLISTBOX: {
+		const UIStyle::Palette& p = UIStyle::palette();
+		HDC hdc = (HDC)wParam;
+		SetTextColor(hdc, p.text);
+		SetBkColor(hdc, p.editBg);
+		return (INT_PTR)UIStyle::editBgBrush();
+	}
 	case WM_COMMAND: {
 		int wmId = LOWORD(wParam);
 		switch (wmId) {
@@ -96,20 +132,44 @@ void MacroDialog::initDialog() {
 	hAddButton = GetDlgItem(hDlg, IDC_BUTTON_ADD);
 	hAutoCaps = GetDlgItem(hDlg, IDC_CHECK_AUTO_CAPS);
 
+	// uniform fonts / custom skin / colours before filling the list
+	UIStyle::init();
+	UIStyle::prepareDialog(hDlg, false);
+	SendMessage(listMacro, WM_SETFONT, (WPARAM)UIStyle::fontRegular(), FALSE);
+
+	RECT listRc;
+	GetClientRect(listMacro, &listRc);
+	int listW = listRc.right - listRc.left;
+	int col0 = listW * 30 / 100;
+
 	LVCOLUMN LvCol;
 	memset(&LvCol, 0, sizeof(LvCol));
 	LvCol.mask = LVCF_FMT | LVCF_TEXT | LVCF_WIDTH | LVCF_SUBITEM;
-	LvCol.pszText = (LPWSTR)L"Macro Name";
-	LvCol.cx = 165;
-	
-	SendMessage(listMacro, LVM_SETEXTENDEDLISTVIEWSTYLE, LVS_EX_FULLROWSELECT, LVS_EX_FULLROWSELECT); // Set style
+	LvCol.pszText = (LPWSTR)L"Từ gõ tắt";
+	LvCol.cx = col0;
+
+	SendMessage(listMacro, LVM_SETEXTENDEDLISTVIEWSTYLE, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER); // Set style
 	SendMessage(listMacro, LVM_INSERTCOLUMN, 0, (LPARAM)&LvCol); //macro name column
 
-	LvCol.pszText = (LPWSTR)L"Macro Content";  
-	LvCol.cx = 695;
+	LvCol.pszText = (LPWSTR)L"Nội dung đầy đủ";
+	LvCol.cx = listW - col0 - 4;
 	SendMessage(listMacro, LVM_INSERTCOLUMN, 1, (LPARAM)&LvCol); //macro content column
 
+	applyTheme();
 	fillData();
+}
+
+void MacroDialog::applyTheme() {
+	UITheme::apply(hDlg, vDarkMode != 0);
+	if (listMacro) {
+		const UIStyle::Palette& p = UIStyle::palette();
+		ListView_SetBkColor(listMacro, p.editBg);
+		ListView_SetTextBkColor(listMacro, p.editBg);
+		ListView_SetTextColor(listMacro, p.text);
+		SendMessage(listMacro, LVM_SETEXTENDEDLISTVIEWSTYLE, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
+		InvalidateRect(listMacro, NULL, TRUE);
+	}
+	RedrawWindow(hDlg, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
 }
 
 void MacroDialog::fillData() {

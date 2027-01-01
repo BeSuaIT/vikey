@@ -41,5 +41,6 @@ private:
 	void onExportMacrobutton();
 
 	void onCheckboxClicked(const HWND& hWnd);
+	void applyTheme();
 };
 

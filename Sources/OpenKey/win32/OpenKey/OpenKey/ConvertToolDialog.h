@@ -19,12 +19,16 @@ private:
 	HWND checkAllCaps, checkNonAllCaps, checkRemoveMark, checkCapsEarchWord, checkCapsFirstLetter, checkAlertWhenCompleted,
 		checkConvertClipboard, checkCtrl, checkAlt, checkWin, checkShift, checkKey;
 	HWND comboboxSource, comboboxDest;
+	RECT rcKeyField = { 0, 0, 0, 0 };
 private:
+	void layout();
+	static HWND findChild(HWND parent, const wchar_t* cls, const wchar_t* textPrefix);
 	void onComboBoxSelected(const HWND& hCombobox, const int& comboboxId);
 	void onCheckboxClicked(const HWND& hWnd);
 	void onCharacter(const HWND& hWnd, const UINT16& keyCode);
 	void setSwitchKeyText(const HWND & hWnd, const UINT16 & keyCode);
 	void setLogic(const HWND& exceptWnd);
+	void applyTheme();
 protected:
 	INT_PTR eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);
 	void initDialog();

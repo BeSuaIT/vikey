@@ -110,7 +110,8 @@ inline BOOL CALLBACK themeChild(HWND hwnd, LPARAM lParam) {
 			SetWindowTheme(hwnd, L"DarkMode_Explorer", nullptr);
 		}
 	} else {
-		SetWindowTheme(hwnd, L"", L"");
+		if (isGroupBox) SetWindowTheme(hwnd, L"", L"");
+		else SetWindowTheme(hwnd, nullptr, nullptr);
 	}
 	InvalidateRect(hwnd, nullptr, TRUE);
 	return TRUE;

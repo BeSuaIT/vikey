@@ -1,5 +1,18 @@
 # ViKey Change Log (kế thừa OpenKey)
 
+## Chưa phát hành (Unreleased)
+
+### Giao diện
+- Làm lại giao diện Windows theo phong cách phẳng, bo góc, đồng nhất giữa chế độ sáng và tối: font Segoe UI 9pt, thanh tab dạng viên thuốc, thẻ (card) bo góc, nút / khoá chọn / radio / nhóm tự vẽ có hiệu ứng hover và focus, ô nhập bo góc.
+- Cửa sổ chính bố trí theo pixel tự tính theo DPI, căn lề và khoảng cách đều nhau; phần đầu gọn hơn, liên kết GitHub ở chân trang.
+- Hộp thoại Giới thiệu được vẽ lại (thẻ bo góc, liên kết bấm được); hộp thoại Gõ tắt và Công cụ chuyển mã dùng chung phong cách và hỗ trợ chế độ tối.
+- Chuyển đổi sáng/tối áp dụng ngay cho toàn bộ cửa sổ; các hộp thoại phụ cũng theo chế độ tối.
+
+### Sửa lỗi
+- Khôi phục hộp thoại "Thiết lập gõ tắt" và "Công cụ chuyển mã" bị thiếu trong bản 2.2.0 (bấm nút không mở được).
+- Sửa trùng ID điều khiển giữa "Tự ghi nhớ bảng mã theo ứng dụng" / "Gõ nhanh (cc=ch,...)" và "Tạm tắt OpenKey bằng phím Alt" / "Gõ tắt phụ âm đầu: f→ph..." khiến một số tuỳ chọn không lưu đúng.
+- Đóng cửa sổ bằng nút X không còn để lại con trỏ cửa sổ bị treo.
+
 ## ViKey 2.2.0 (31/12/2026)
 
 ### Có gì mới

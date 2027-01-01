@@ -14,6 +14,8 @@ redistribute your new version, it MUST be open source.
 #include "ConvertToolDialog.h"
 #include "stdafx.h"
 #include "AppDelegate.h"
+#include "UITheme.h"
+#include "UIStyle.h"
 
 static Uint16 _lastKeyCode;
 
@@ -30,6 +32,44 @@ INT_PTR ConvertToolDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
 		this->hDlg = hDlg;
 		initDialog();
 		return TRUE;
+	case WM_CLOSE:
+		AppDelegate::getInstance()->closeDialog(this);
+		return TRUE;
+	case WM_ERASEBKGND: {
+		HDC hdc = (HDC)wParam;
+		RECT rc;
+		GetClientRect(hDlg, &rc);
+		FillRect(hdc, &rc, UIStyle::windowBgBrush());
+		return TRUE;
+	}
+	case WM_PAINT: {
+		PAINTSTRUCT ps;
+		HDC hdc = BeginPaint(hDlg, &ps);
+		FillRect(hdc, &ps.rcPaint, UIStyle::windowBgBrush());
+		if (rcKeyField.right > rcKeyField.left) {
+			const UIStyle::Palette& p = UIStyle::palette();
+			UIStyle::fillRoundRect(hdc, rcKeyField, UIStyle::scale(7), p.editBg, p.controlBorder, 1.0f);
+		}
+		EndPaint(hDlg, &ps);
+		return TRUE;
+	}
+	case WM_CTLCOLORSTATIC:
+	case WM_CTLCOLORBTN: {
+		const UIStyle::Palette& p = UIStyle::palette();
+		HDC hdc = (HDC)wParam;
+		SetBkMode(hdc, TRANSPARENT);
+		SetTextColor(hdc, p.text);
+		SetBkColor(hdc, p.windowBg);
+		return (INT_PTR)UIStyle::windowBgBrush();
+	}
+	case WM_CTLCOLOREDIT:
+	case WM_CTLCOLORLISTBOX: {
+		const UIStyle::Palette& p = UIStyle::palette();
+		HDC hdc = (HDC)wParam;
+		SetTextColor(hdc, p.text);
+		SetBkColor(hdc, p.editBg);
+		return (INT_PTR)UIStyle::editBgBrush();
+	}
 	case WM_COMMAND: {
 		int wmId = LOWORD(wParam);
 		switch (wmId) {
@@ -95,10 +135,106 @@ void ConvertToolDialog::initDialog() {
 
 	checkKey = GetDlgItem(hDlg, IDC_SWITCH_KEY_KEY);
 
-	SendDlgItemMessage(hDlg, IDOK, BM_SETIMAGE, IMAGE_ICON, (LPARAM)LoadIcon(hInstance, MAKEINTRESOURCEW(IDI_ICON_OK_BUTTON)));
-	SendDlgItemMessage(hDlg, IDC_BUTTON_CONVERT_BUTTON, BM_SETIMAGE, IMAGE_ICON, (LPARAM)LoadIcon(hInstance, MAKEINTRESOURCEW(IDI_ICON_START_CONVERT)));
+	UIStyle::init();
+	UIStyle::prepareDialog(hDlg, false);
+	layout();
 
 	fillData();
+	applyTheme();
+}
+
+static inline int CS(int v) { return UIStyle::scale(v); }
+
+HWND ConvertToolDialog::findChild(HWND parent, const wchar_t* cls, const wchar_t* textPrefix) {
+	for (HWND c = GetWindow(parent, GW_CHILD); c; c = GetWindow(c, GW_HWNDNEXT)) {
+		wchar_t ccls[32] = { 0 };
+		GetClassNameW(c, ccls, 32);
+		if (_wcsicmp(ccls, cls) != 0) continue;
+		wchar_t txt[256] = { 0 };
+		GetWindowTextW(c, txt, 255);
+		if (wcsncmp(txt, textPrefix, wcslen(textPrefix)) == 0) return c;
+	}
+	return NULL;
+}
+
+void ConvertToolDialog::layout() {
+	RECT wr = { 0, 0, CS(460), CS(378) };
+	const DWORD style = (DWORD)GetWindowLongPtr(hDlg, GWL_STYLE);
+	const DWORD exStyle = (DWORD)GetWindowLongPtr(hDlg, GWL_EXSTYLE);
+	AdjustWindowRectEx(&wr, style, FALSE, exStyle);
+	const int fullW = wr.right - wr.left;
+	const int fullH = wr.bottom - wr.top;
+	MONITORINFO mi = { sizeof(mi) };
+	HMONITOR mon = MonitorFromWindow(hDlg, MONITOR_DEFAULTTOPRIMARY);
+	if (GetMonitorInfoW(mon, &mi)) {
+		int x = mi.rcWork.left + (mi.rcWork.right - mi.rcWork.left - fullW) / 2;
+		int y = mi.rcWork.top + (mi.rcWork.bottom - mi.rcWork.top - fullH) / 2;
+		SetWindowPos(hDlg, NULL, x, y, fullW, fullH, SWP_NOZORDER | SWP_NOACTIVATE);
+	} else {
+		SetWindowPos(hDlg, NULL, 0, 0, fullW, fullH, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+	}
+
+	auto mv = [&](HWND c, int x, int y, int w, int h) {
+		if (c) SetWindowPos(c, NULL, CS(x), CS(y), CS(w), CS(h), SWP_NOZORDER | SWP_NOACTIVATE);
+	};
+
+	// group boxes
+	mv(findChild(hDlg, L"Button", L"Tùy chọn chung"), 20, 16, 420, 116);
+	mv(findChild(hDlg, L"Button", L"Lựa chọn"), 20, 148, 420, 160);
+
+	// group 1 rows
+	mv(checkAllCaps, 36, 40, 190, 22);
+	mv(checkNonAllCaps, 36, 68, 190, 22);
+	mv(checkRemoveMark, 36, 96, 190, 22);
+	mv(checkCapsFirstLetter, 242, 40, 190, 22);
+	mv(checkCapsEarchWord, 242, 68, 190, 22);
+	mv(checkAlertWhenCompleted, 242, 96, 194, 22);
+
+	// group 2 rows
+	mv(checkConvertClipboard, 36, 172, 280, 22);
+	mv(findChild(hDlg, L"Static", L"Phím chuyển mã nhanh:"), 36, 200, 134, 26);
+	mv(checkCtrl, 172, 200, 50, 26);
+	mv(checkAlt, 224, 200, 46, 26);
+	mv(checkWin, 272, 200, 50, 26);
+	mv(checkShift, 324, 200, 58, 26);
+
+	rcKeyField = { CS(388), CS(200), CS(424), CS(226) };
+	if (checkKey) {
+		LONG_PTR st = GetWindowLongPtr(checkKey, GWL_STYLE);
+		st &= ~(LONG_PTR)WS_BORDER;
+		SetWindowLongPtr(checkKey, GWL_STYLE, st);
+		const int inset = CS(1);
+		const int ww = (rcKeyField.right - rcKeyField.left) - inset * 2;
+		const int wh = (rcKeyField.bottom - rcKeyField.top) - inset * 2;
+		SetWindowPos(checkKey, NULL, rcKeyField.left + inset, rcKeyField.top + inset, ww, wh, SWP_NOZORDER | SWP_NOACTIVATE);
+		HRGN rgn = CreateRoundRectRgn(0, 0, ww + 1, wh + 1, CS(12), CS(12));
+		SetWindowRgn(checkKey, rgn, TRUE);
+		SendMessageW(checkKey, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(CS(2), CS(2)));
+	}
+
+	mv(findChild(hDlg, L"Static", L"Bảng mã nguồn"), 36, 238, 180, 18);
+	mv(findChild(hDlg, L"Static", L"Bảng mã đích"), 250, 238, 180, 18);
+	SendMessage(comboboxSource, CB_SETITEMHEIGHT, -1, CS(21));
+	SendMessage(comboboxSource, CB_SETITEMHEIGHT, 0, CS(22));
+	SendMessage(comboboxDest, CB_SETITEMHEIGHT, -1, CS(21));
+	SendMessage(comboboxDest, CB_SETITEMHEIGHT, 0, CS(22));
+	RECT cr;
+	GetWindowRect(comboboxSource, &cr);
+	int ch = cr.bottom - cr.top;
+	if (ch < CS(28)) ch = CS(28);
+	SetWindowPos(comboboxSource, NULL, CS(36), CS(258), CS(150), ch, SWP_NOZORDER | SWP_NOACTIVATE);
+	SetWindowPos(comboboxDest, NULL, CS(250), CS(258), CS(150), ch, SWP_NOZORDER | SWP_NOACTIVATE);
+	const int swY = CS(258) + (ch - CS(28)) / 2;
+	SetWindowPos(GetDlgItem(hDlg, IDC_BUTTON_CONVERT_SWITCH), NULL, CS(194), swY, CS(48), CS(28), SWP_NOZORDER | SWP_NOACTIVATE);
+
+	// bottom buttons: "Đóng" (secondary) and "Chuyển mã" (primary)
+	mv(GetDlgItem(hDlg, IDOK), 236, 326, 84, 32);
+	mv(GetDlgItem(hDlg, IDC_BUTTON_CONVERT_BUTTON), 328, 326, 112, 32);
+}
+
+void ConvertToolDialog::applyTheme() {
+	UITheme::apply(hDlg, vDarkMode != 0);
+	RedrawWindow(hDlg, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
 }
 
 void ConvertToolDialog::fillData() {

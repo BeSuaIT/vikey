@@ -13,9 +13,11 @@ redistribute your new version, it MUST be open source.
 #include "MainControlDialog.h"
 #include "AppDelegate.h"
 #include "UITheme.h"
+#include "UIStyle.h"
 #include <Shlobj.h>
 #include <Uxtheme.h>
 #include <commdlg.h>
+#include <windowsx.h>
 
 #pragma comment(lib, "UxTheme.lib")
 #pragma comment(lib, "comdlg32.lib")
@@ -25,6 +27,36 @@ static const TCHAR* VIKEY_HELP_URL = _T("https://github.com/BeSuaIT/vikey/blob/m
 
 static Uint16 _lastKeyCode;
 
+// ---------------------------------------------------------------------------
+// Layout constants (logical 96-dpi pixels)
+// ---------------------------------------------------------------------------
+namespace Layout {
+    const int CLIENT_W = 640;
+    const int CLIENT_H = 560;
+    const int PAGE_W = 576;
+    const int PAGE_H = 264;
+    const int COL1_X = 8;
+    const int COL1_W = 272;
+    const int COL2_X = 288;
+    const int COL2_W = 280;
+    const int ROW_H = 22;
+    // hotkey page
+    const int HK_ROW_A = 18;
+    const int HK_ROW_B = 108;
+    const int HK_ROW_C = 200;
+    const int HK_FIELD_X = 320;
+    const int HK_FIELD_W = 84;
+    const int HK_FIELD_H = 26;
+    const int HK_PLUS_X = 300;
+    const int HK_PLUS_W = 18;
+}
+
+static inline int S(int v) { return UIStyle::scale(v); }
+
+static bool pointInRect(const RECT& rc, int x, int y) {
+    return x >= rc.left && x < rc.right && y >= rc.top && y < rc.bottom;
+}
+
 MainControlDialog::MainControlDialog(const HINSTANCE& hInstance, const int& resourceId)
     : BaseDialog(hInstance, resourceId) {
 }
@@ -32,7 +64,27 @@ MainControlDialog::MainControlDialog(const HINSTANCE& hInstance, const int& reso
 MainControlDialog::~MainControlDialog() {
 }
 
+HWND MainControlDialog::pageHwnd(int index) const {
+    switch (index) {
+    case 0: return hTabPage1;
+    case 1: return hTabPage2;
+    case 2: return hTabPage3;
+    case 3: return hTabPage4;
+    }
+    return NULL;
+}
+
+int MainControlDialog::pageIndexFor(HWND page) const {
+    if (!page) return -1;
+    if (page == hTabPage1) return 0;
+    if (page == hTabPage2) return 1;
+    if (page == hTabPage3) return 2;
+    if (page == hTabPage4) return 3;
+    return -1;
+}
+
 void MainControlDialog::initDialog() {
+    UIStyle::init();
     HINSTANCE hIns = GetModuleHandleW(NULL);
     //dialog icon
     SET_DIALOG_ICON(IDI_APP_ICON);
@@ -60,7 +112,7 @@ void MainControlDialog::initDialog() {
     }
     createToolTip(comboBoxTableCode, IDS_STRING_CODE);
 
-    //---- top "Điều khiển" group (always visible) ----
+    //---- header card: mode and hotkey summary ----
     checkVietnamese = GetDlgItem(hDlg, IDC_RADIO_METHOD_VIETNAMESE);
     createToolTip(checkVietnamese, IDS_STRING_VIET);
 
@@ -69,64 +121,11 @@ void MainControlDialog::initDialog() {
 
     staticHotkeySummary = GetDlgItem(hDlg, IDC_STATIC_HOTKEY_SUMMARY);
 
-    //---- tab control ----
-    hTab = GetDlgItem(hDlg, IDC_TAB_CONTROL);
-    TCITEM tci = { 0 };
-    tci.mask = TCIF_TEXT;
-    const int tabCount = 4;
-    const TCHAR* tabTitles[tabCount] = { _T("Cơ bản"), _T("Phím tắt"), _T("Hệ thống"), _T("Loại trừ") };
-    for (int i = 0; i < tabCount; i++) {
-        tci.pszText = (LPWSTR)tabTitles[i];
-        TabCtrl_InsertItem(hTab, i, &tci);
-    }
-
-    //enlarge the tab header and give the labels some padding (EVKey style)
-    {
-        HFONT hFont = (HFONT)SendMessage(hTab, WM_GETFONT, 0, 0);
-        HDC hdc = GetDC(hTab);
-        HGDIOBJ oldFont = SelectObject(hdc, hFont);
-        TEXTMETRIC tm = { 0 };
-        GetTextMetrics(hdc, &tm);
-        int maxTextWidth = 0;
-        for (int i = 0; i < tabCount; i++) {
-            SIZE size = { 0 };
-            GetTextExtentPoint32(hdc, tabTitles[i], (int)lstrlen(tabTitles[i]), &size);
-            if (size.cx > maxTextWidth) maxTextWidth = size.cx;
-        }
-        SelectObject(hdc, oldFont);
-        ReleaseDC(hTab, hdc);
-        //fixed width tabs, wide enough for the rendered (theme font) labels
-        int itemWidth = maxTextWidth + 46;
-        int itemHeight = tm.tmHeight + 12;
-        LONG_PTR style = GetWindowLongPtr(hTab, GWL_STYLE);
-        SetWindowLongPtr(hTab, GWL_STYLE, style | TCS_FIXEDWIDTH);
-        TabCtrl_SetItemSize(hTab, itemWidth, itemHeight);
-        TabCtrl_SetPadding(hTab, 0, 0);
-    }
-
     //create tab pages
     hTabPage1 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_GENERAL), hDlg, tabPageEventProc, (LPARAM)this);
     hTabPage2 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_HOTKEY), hDlg, tabPageEventProc, (LPARAM)this);
     hTabPage3 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_SYSTEM), hDlg, tabPageEventProc, (LPARAM)this);
     hTabPage4 = CreateDialogParam(hIns, MAKEINTRESOURCE(IDD_DIALOG_TAB_EXCLUDE), hDlg, tabPageEventProc, (LPARAM)this);
-
-    //fit the pages into the display area of the tab control
-    RECT rc;
-    GetClientRect(hTab, &rc);
-    TabCtrl_AdjustRect(hTab, FALSE, &rc);
-    MapWindowPoints(hTab, hDlg, (LPPOINT)&rc, 2);
-    //cover the tab control's inner frame so the page background (also in dark
-    //mode) reaches the control border instead of leaving a light strip
-    rc.left -= 3;
-    rc.top -= 2;
-    rc.right += 3;
-    rc.bottom += 3;
-    const int pageW = rc.right - rc.left;
-    const int pageH = rc.bottom - rc.top;
-    SetWindowPos(hTabPage1, 0, rc.left, rc.top, pageW, pageH, SWP_HIDEWINDOW | SWP_NOZORDER);
-    SetWindowPos(hTabPage2, 0, rc.left, rc.top, pageW, pageH, SWP_HIDEWINDOW | SWP_NOZORDER);
-    SetWindowPos(hTabPage3, 0, rc.left, rc.top, pageW, pageH, SWP_HIDEWINDOW | SWP_NOZORDER);
-    SetWindowPos(hTabPage4, 0, rc.left, rc.top, pageW, pageH, SWP_HIDEWINDOW | SWP_NOZORDER);
 
     /*------------ tab "Cơ bản" -------------*/
     checkSpelling = GetDlgItem(hTabPage1, IDC_CHECK_SPELLING);
@@ -245,22 +244,515 @@ void MainControlDialog::initDialog() {
     listExcludedApps = GetDlgItem(hTabPage4, IDC_LIST_EXCLUDED_APPS);
     checkAutoExclude = GetDlgItem(hTabPage4, IDC_CHECK_AUTO_EXCLUDE);
 
-    //button icons
-    SendDlgItemMessage(hDlg, IDBUTTON_OK, BM_SETIMAGE, IMAGE_ICON, (LPARAM)LoadIcon(hIns, MAKEINTRESOURCEW(IDI_ICON_OK_BUTTON)));
-    SendDlgItemMessage(hDlg, ID_BTN_DEFAULT, BM_SETIMAGE, IMAGE_ICON, (LPARAM)LoadIcon(hIns, MAKEINTRESOURCEW(IDI_ICON_DEFAULT_BUTTON)));
-    SendDlgItemMessage(hDlg, IDBUTTON_EXIT, BM_SETIMAGE, IMAGE_ICON, (LPARAM)LoadIcon(hIns, MAKEINTRESOURCEW(IDI_ICON_EXIT_BUTTON)));
-
-    onTabIndexChanged();
+    layoutAll();
     fillData();
     applyTheme();
 }
 
+// ---------------------------------------------------------------------------
+// Layout
+// ---------------------------------------------------------------------------
+void MainControlDialog::moveCtrl(HWND ctrl, int x, int y, int w, int h) {
+    if (!ctrl) return;
+    SetWindowPos(ctrl, NULL, S(x), S(y), S(w), S(h), SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+HWND MainControlDialog::findStatic(HWND parent, const LPCWSTR textPrefix) {
+    if (!parent || !textPrefix) return NULL;
+    for (HWND c = GetWindow(parent, GW_CHILD); c; c = GetWindow(c, GW_HWNDNEXT)) {
+        wchar_t cls[32] = { 0 };
+        GetClassNameW(c, cls, 32);
+        if (_wcsicmp(cls, L"Static") != 0) continue;
+        wchar_t txt[256] = { 0 };
+        GetWindowTextW(c, txt, 255);
+        if (wcsncmp(txt, textPrefix, wcslen(textPrefix)) == 0) return c;
+    }
+    return NULL;
+}
+
+void MainControlDialog::placeField(int pageIndex, HWND ctrl, int x, int y, int w, int h) {
+    if (!ctrl) return;
+    LONG_PTR st = GetWindowLongPtr(ctrl, GWL_STYLE);
+    st &= ~(LONG_PTR)WS_BORDER;
+    SetWindowLongPtr(ctrl, GWL_STYLE, st);
+    LONG_PTR ex = GetWindowLongPtr(ctrl, GWL_EXSTYLE);
+    ex &= ~(LONG_PTR)WS_EX_CLIENTEDGE;
+    SetWindowLongPtr(ctrl, GWL_EXSTYLE, ex);
+    RECT rc = { S(x), S(y), S(x + w), S(y + h) };
+    pageDecor[pageIndex].fields.push_back(rc);
+    const int inset = S(1);
+    const int wx = rc.left + inset;
+    const int wy = rc.top + inset;
+    const int ww = (rc.right - rc.left) - inset * 2;
+    const int wh = (rc.bottom - rc.top) - inset * 2;
+    SetWindowPos(ctrl, NULL, wx, wy, ww, wh, SWP_NOZORDER | SWP_NOACTIVATE);
+    const int r = S(7);
+    HRGN rgn = CreateRoundRectRgn(0, 0, ww + 1, wh + 1, r * 2, r * 2);
+    SetWindowRgn(ctrl, rgn, TRUE);
+}
+
+void MainControlDialog::layoutAll() {
+    // ---- window size (centered on the primary monitor work area) ----
+    RECT wr = { 0, 0, S(Layout::CLIENT_W), S(Layout::CLIENT_H) };
+    const DWORD style = (DWORD)GetWindowLongPtr(hDlg, GWL_STYLE);
+    const DWORD exStyle = (DWORD)GetWindowLongPtr(hDlg, GWL_EXSTYLE);
+    AdjustWindowRectEx(&wr, style, FALSE, exStyle);
+    const int fullW = wr.right - wr.left;
+    const int fullH = wr.bottom - wr.top;
+    MONITORINFO mi = { sizeof(mi) };
+    HMONITOR mon = MonitorFromWindow(hDlg, MONITOR_DEFAULTTOPRIMARY);
+    if (GetMonitorInfoW(mon, &mi)) {
+        int x = mi.rcWork.left + (mi.rcWork.right - mi.rcWork.left - fullW) / 2;
+        int y = mi.rcWork.top + (mi.rcWork.bottom - mi.rcWork.top - fullH) / 2;
+        SetWindowPos(hDlg, NULL, x, y, fullW, fullH, SWP_NOZORDER | SWP_NOACTIVATE);
+    } else {
+        SetWindowPos(hDlg, NULL, 0, 0, fullW, fullH, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+
+    // ---- painted regions ----
+    rcHeaderCard = { S(20), S(14), S(620), S(158) };
+    rcTabsTrack = { S(20), S(168), S(620), S(202) };
+    rcContentCard = { S(20), S(212), S(620), S(500) };
+    {
+        const int left = rcTabsTrack.left + S(3);
+        const int top = rcTabsTrack.top + S(3);
+        const int gap = S(2);
+        const int innerW = (rcTabsTrack.right - S(3)) - left;
+        const int tabW = (innerW - gap * 3) / 4;
+        const int tabH = (rcTabsTrack.bottom - S(3)) - top;
+        for (int i = 0; i < 4; i++) {
+            const int l = left + i * (tabW + gap);
+            tabRects[i] = { l, top, l + tabW, top + tabH };
+        }
+    }
+    RECT rcPage = { S(32), S(224), S(608), S(488) };
+    const int pageW = rcPage.right - rcPage.left;
+    const int pageH = rcPage.bottom - rcPage.top;
+    for (int i = 0; i < 4; i++) {
+        SetWindowPos(pageHwnd(i), 0, rcPage.left, rcPage.top, pageW, pageH, SWP_NOZORDER | SWP_NOACTIVATE | SWP_HIDEWINDOW);
+    }
+
+    // ---- fonts, visual styles and custom skinning ----
+    for (HWND c = GetWindow(hDlg, GW_CHILD); c; c = GetWindow(c, GW_HWNDNEXT)) {
+        if (pageIndexFor(c) >= 0) continue;
+        wchar_t cls[32] = { 0 };
+        GetClassNameW(c, cls, 32);
+        const int id = GetDlgCtrlID(c);
+        if (_wcsicmp(cls, L"Button") == 0) {
+            const bool onCard = (id == IDBUTTON_OK || id == IDBUTTON_EXIT ||
+                id == IDC_RADIO_METHOD_VIETNAMESE || id == IDC_RADIO_METHOD_ENGLISH);
+            UIStyle::skin(c, onCard);
+        } else {
+            SendMessageW(c, WM_SETFONT, (WPARAM)UIStyle::fontRegular(), FALSE);
+            if (_wcsicmp(cls, L"Static") == 0) {
+                LONG_PTR st = GetWindowLongPtr(c, GWL_STYLE);
+                SetWindowLongPtr(c, GWL_STYLE, st | SS_CENTERIMAGE);
+            }
+        }
+    }
+    if (staticHotkeySummary) {
+        SendMessageW(staticHotkeySummary, WM_SETFONT, (WPARAM)UIStyle::fontSemibold(), FALSE);
+    }
+    for (int i = 0; i < 4; i++) {
+        HWND page = pageHwnd(i);
+        for (HWND c = GetWindow(page, GW_CHILD); c; c = GetWindow(c, GW_HWNDNEXT)) {
+            wchar_t cls[32] = { 0 };
+            GetClassNameW(c, cls, 32);
+            if (_wcsicmp(cls, L"Button") == 0) {
+                UIStyle::skin(c, true);
+            } else {
+                SendMessageW(c, WM_SETFONT, (WPARAM)UIStyle::fontRegular(), FALSE);
+                if (_wcsicmp(cls, L"Static") == 0) {
+                    LONG_PTR st = GetWindowLongPtr(c, GWL_STYLE);
+                    SetWindowLongPtr(c, GWL_STYLE, st | SS_CENTERIMAGE);
+                }
+            }
+        }
+    }
+
+    // ---- header card controls ----
+    SendMessage(comboBoxTableCode, CB_SETITEMHEIGHT, -1, S(23));
+    SendMessage(comboBoxTableCode, CB_SETITEMHEIGHT, 0, S(24));
+    SendMessage(comboBoxTableCode, CB_SETDROPPEDWIDTH, S(234), 0);
+    SendMessage(comboBoxInputType, CB_SETITEMHEIGHT, -1, S(23));
+    SendMessage(comboBoxInputType, CB_SETITEMHEIGHT, 0, S(24));
+    SendMessage(comboBoxInputType, CB_SETDROPPEDWIDTH, S(234), 0);
+
+    auto placeCombo = [&](HWND combo, int yLogical) -> int {
+        if (!combo) return S(30);
+        RECT r;
+        GetWindowRect(combo, &r);
+        int h = r.bottom - r.top;
+        if (h < S(28)) h = S(28);
+        SetWindowPos(combo, NULL, S(120), S(yLogical), S(234), h, SWP_NOZORDER | SWP_NOACTIVATE);
+        return h;
+    };
+    const int ch1 = placeCombo(comboBoxTableCode, 28);
+    const int ch2 = placeCombo(comboBoxInputType, 64);
+
+    auto placeLabel = [&](HWND lbl, int x, int top, int comboH, int w) {
+        if (!lbl) return;
+        SetWindowPos(lbl, NULL, S(x), top + (comboH - S(18)) / 2, S(w), S(18), SWP_NOZORDER | SWP_NOACTIVATE);
+    };
+    placeLabel(findStatic(hDlg, L"Bảng mã:"), 36, S(28), ch1, 82);
+    placeLabel(findStatic(hDlg, L"Kiểu gõ:"), 36, S(64), ch2, 82);
+    placeLabel(findStatic(hDlg, L"Chế độ gõ:"), 36, S(98), S(28), 82);
+    placeLabel(findStatic(hDlg, L"Phím chuyển:"), 36, S(130), S(20), 82);
+
+    if (staticHotkeySummary) {
+        SetWindowPos(staticHotkeySummary, NULL, S(120), S(130), S(368), S(20), SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    moveCtrl(checkVietnamese, 120, 98, 112, 28);
+    moveCtrl(checkEnglish, 238, 98, 100, 28);
+
+    moveCtrl(GetDlgItem(hDlg, IDBUTTON_OK), 504, 28, 100, 34);
+    moveCtrl(GetDlgItem(hDlg, IDBUTTON_EXIT), 504, 72, 100, 34);
+
+    // ---- footer ----
+    moveCtrl(GetDlgItem(hDlg, ID_BTN_DEFAULT), 20, 512, 96, 34);
+    moveCtrl(GetDlgItem(hDlg, IDC_BUTTON_ABOUT), 124, 512, 100, 34);
+    moveCtrl(GetDlgItem(hDlg, IDC_BUTTON_HELP), 232, 512, 100, 34);
+    {
+        HDC hdc = GetDC(hDlg);
+        SIZE sz = UIStyle::measureText(hdc, L"github.com/BeSuaIT/vikey", UIStyle::fontRegular());
+        ReleaseDC(hDlg, hdc);
+        linkRect = { S(620) - sz.cx - S(30), S(508), S(620), S(548) };
+    }
+
+    layoutGeneralPage();
+    layoutHotkeyPage();
+    layoutSystemPage();
+    layoutExcludePage();
+    selectTab(currentTab);
+}
+
+void MainControlDialog::layoutGeneralPage() {
+    pageDecor[0].dividers.clear();
+    pageDecor[0].fields.clear();
+
+    const int c1 = Layout::COL1_X, c2 = Layout::COL2_X;
+    const int w1 = Layout::COL1_W, w2 = Layout::COL2_W;
+    const int rows1[6] = { 2, 30, 58, 86, 114, 142 };
+    // left column, first section
+    moveCtrl(checkSpelling,             c1, rows1[0], w1, Layout::ROW_H);
+    moveCtrl(checkRestoreIfWrongSpelling, c1, rows1[1], w1, Layout::ROW_H);
+    moveCtrl(checkTempOffSpelling,      c1, rows1[2], w1, Layout::ROW_H);
+    moveCtrl(checkModernOrthorgraphy,   c1, rows1[3], w1, Layout::ROW_H);
+    moveCtrl(checkAllowZWJF,            c1, rows1[4], w1, Layout::ROW_H);
+    moveCtrl(checkCapsFirstChar,        c1, rows1[5], w1, Layout::ROW_H);
+    // right column, first section
+    moveCtrl(checkTempOffOpenKey,       c2, rows1[0], w2, Layout::ROW_H);
+    moveCtrl(checkFixRecommendBrowser,  c2, rows1[1], w2, Layout::ROW_H);
+    moveCtrl(checkAllowOtherLanguages,  c2, rows1[2], w2, Layout::ROW_H);
+    moveCtrl(checkSmartSwitchKey,       c2, rows1[3], w2, Layout::ROW_H);
+    moveCtrl(checkRememberTableCode,    c2, rows1[4], w2, Layout::ROW_H);
+    moveCtrl(checkQuickTelex,           c2, rows1[5], w2, Layout::ROW_H);
+
+    pageDecor[0].dividers.push_back(RECT{ S(8), S(170), S(Layout::PAGE_W - 8), S(171) });
+
+    const int rows2[3] = { 176, 204, 232 };
+    moveCtrl(checkUseMacro,              c1, rows2[0], w1, Layout::ROW_H);
+    moveCtrl(checkUseMacroInEnglish,     c1, rows2[1], w1, Layout::ROW_H);
+    moveCtrl(checkMacroAutoCaps,         c1, rows2[2], w1, Layout::ROW_H);
+    moveCtrl(checkQuickStartConsonant,   c2, rows2[0], w2, Layout::ROW_H);
+    moveCtrl(checkQuickEndConsonant,     c2, rows2[1], w2, Layout::ROW_H);
+    moveCtrl(GetDlgItem(hTabPage1, IDC_BUTTON_MACRO_TABLE), c2, 226, 132, 30);
+}
+
+void MainControlDialog::layoutHotkeyPage() {
+    pageDecor[1].dividers.clear();
+    pageDecor[1].fields.clear();
+
+    const int fh = Layout::HK_FIELD_H;
+    auto hotkeyRow = [&](int y, HWND cCtrl, HWND cShift, HWND cAlt, HWND cWin, HWND edit, HWND extra) {
+        moveCtrl(cCtrl,  8,   y, 64, fh);
+        moveCtrl(cShift, 80,  y, 68, fh);
+        moveCtrl(cAlt,   156, y, 64, fh);
+        moveCtrl(cWin,   228, y, 68, fh);
+        placeField(1, edit, Layout::HK_FIELD_X, y, Layout::HK_FIELD_W, fh);
+        moveCtrl(extra,  416, y, 110, fh);
+        if (edit) {
+            SendMessageW(edit, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(S(4), S(4)));
+        }
+    };
+    hotkeyRow(Layout::HK_ROW_A, checkCtrl, checkShift, checkAlt, checkWin, textSwitchKey, checkBeep);
+    hotkeyRow(Layout::HK_ROW_B, checkConvertCtrl, checkConvertShift, checkConvertAlt, checkConvertWin, textConvertKey, NULL);
+
+    // the "+" glyphs are painted by drawPage() instead of using native static labels
+    for (HWND c = GetWindow(hTabPage2, GW_CHILD); c; c = GetWindow(c, GW_HWNDNEXT)) {
+        wchar_t cls[32] = { 0 };
+        GetClassNameW(c, cls, 32);
+        if (_wcsicmp(cls, L"Static") != 0) continue;
+        wchar_t txt[8] = { 0 };
+        GetWindowTextW(c, txt, 7);
+        if (wcscmp(txt, L"+") == 0) ShowWindow(c, SW_HIDE);
+    }
+
+    HWND hintA = findStatic(hTabPage2, L"Bấm vào ô phím");
+    HWND hintB = findStatic(hTabPage2, L"Tổ hợp phím");
+    HWND hintC = findStatic(hTabPage2, L"Mở nhanh");
+    moveCtrl(hintA, 8, 52, 560, 20);
+    moveCtrl(hintB, 8, 142, 560, 20);
+    moveCtrl(hintC, 288, Layout::HK_ROW_C, 280, 30);
+
+    pageDecor[1].dividers.push_back(RECT{ S(8), S(92), S(Layout::PAGE_W - 8), S(93) });
+    pageDecor[1].dividers.push_back(RECT{ S(8), S(182), S(Layout::PAGE_W - 8), S(183) });
+
+    moveCtrl(GetDlgItem(hTabPage2, IDC_BUTTON_MACRO_TABLE), 8, Layout::HK_ROW_C, 112, 30);
+    moveCtrl(GetDlgItem(hTabPage2, IDC_BUTTON_CONVERT_TOOL), 128, Layout::HK_ROW_C, 148, 30);
+}
+
+void MainControlDialog::layoutSystemPage() {
+    pageDecor[2].dividers.clear();
+    pageDecor[2].fields.clear();
+
+    const int c1 = Layout::COL1_X, c2 = Layout::COL2_X;
+    const int w1 = Layout::COL1_W, w2 = Layout::COL2_W;
+    const int rows[5] = { 2, 30, 58, 86, 114 };
+    moveCtrl(checkRunWithWindows,        c1, rows[0], w1, Layout::ROW_H);
+    moveCtrl(checkRunAsAdmin,            c1, rows[1], w1, Layout::ROW_H);
+    moveCtrl(checkShowOnStartup,         c1, rows[2], w1, Layout::ROW_H);
+    moveCtrl(checkCreateDesktopShortcut, c1, rows[3], w1, Layout::ROW_H);
+    moveCtrl(checkModernIcon,            c2, rows[0], w2, Layout::ROW_H);
+    moveCtrl(checkFixChromium,           c2, rows[1], w2, Layout::ROW_H);
+    moveCtrl(checkSupportMetroApp,       c2, rows[2], w2, Layout::ROW_H);
+    moveCtrl(checkUseClipboard,          c2, rows[3], w2, Layout::ROW_H);
+    moveCtrl(checkDarkMode,              c2, rows[4], w2, Layout::ROW_H);
+
+    pageDecor[2].dividers.push_back(RECT{ S(8), S(150), S(Layout::PAGE_W - 8), S(151) });
+    moveCtrl(checkCheckNewVersion, c1, 166, w1, Layout::ROW_H);
+    moveCtrl(hUpdateButton, c2, 162, 150, 30);
+    HWND footnote = findStatic(hTabPage3, L"Cài đặt được lưu");
+    moveCtrl(footnote, 8, 214, 560, 20);
+}
+
+void MainControlDialog::layoutExcludePage() {
+    pageDecor[3].dividers.clear();
+    pageDecor[3].fields.clear();
+
+    HWND label = findStatic(hTabPage4, L"Ứng dụng trong danh sách");
+    moveCtrl(label, 8, 2, 560, 20);
+    placeField(3, listExcludedApps, 8, 26, 560, 128);
+    if (listExcludedApps) {
+        SendMessageW(listExcludedApps, LB_SETITEMHEIGHT, 0, S(24));
+    }
+    moveCtrl(GetDlgItem(hTabPage4, IDC_BUTTON_ADD_EXCLUDED), 8, 164, 96, 30);
+    moveCtrl(GetDlgItem(hTabPage4, IDC_BUTTON_ADD_FOREGROUND), 112, 164, 160, 30);
+    moveCtrl(GetDlgItem(hTabPage4, IDC_BUTTON_REMOVE_EXCLUDED), 280, 164, 72, 30);
+    pageDecor[3].dividers.push_back(RECT{ S(8), S(210), S(Layout::PAGE_W - 8), S(211) });
+    moveCtrl(checkAutoExclude, 8, 222, 560, Layout::ROW_H);
+}
+
+// ---------------------------------------------------------------------------
+// Painting
+// ---------------------------------------------------------------------------
+bool MainControlDialog::isMutedStatic(HWND ctrl) const {
+    if (!ctrl) return true;
+    return GetDlgCtrlID(ctrl) != IDC_STATIC_HOTKEY_SUMMARY;
+}
+
+int MainControlDialog::hitTestTab(int x, int y) const {
+    for (int i = 0; i < 4; i++) {
+        if (pointInRect(tabRects[i], x, y)) return i;
+    }
+    return -1;
+}
+
+void MainControlDialog::drawMain(HDC hdc, const RECT& clip) {
+    const UIStyle::Palette& p = UIStyle::palette();
+    RECT client;
+    GetClientRect(hDlg, &client);
+    const int w = client.right;
+    const int h = client.bottom;
+    if (w <= 0 || h <= 0) return;
+
+    HDC mem = CreateCompatibleDC(hdc);
+    HBITMAP bmp = CreateCompatibleBitmap(hdc, w, h);
+    HGDIOBJ oldBmp = SelectObject(mem, bmp);
+
+    const float px = (float)UIStyle::dpi() / 96.0f;
+    UIStyle::fillSolid(mem, client, p.windowBg);
+
+    // header card
+    UIStyle::fillRoundRect(mem, rcHeaderCard, S(12), p.cardBg, p.cardBorder, 1.0f * px);
+
+    // tab strip
+    UIStyle::fillRoundRect(mem, rcTabsTrack, S(10), p.trackBg, UIStyle::NO_COLOR);
+    static const wchar_t* tabs[4] = { L"Cơ bản", L"Phím tắt", L"Hệ thống", L"Loại trừ" };
+    for (int i = 0; i < 4; i++) {
+        const bool active = (i == currentTab);
+        if (active) {
+            UIStyle::fillRoundRect(mem, tabRects[i], S(8), p.pillBg, p.pillBorder, 1.0f * px);
+        } else if (i == hoverTab) {
+            UIStyle::fillRoundRect(mem, tabRects[i], S(8), p.hoverSoft, UIStyle::NO_COLOR);
+        }
+        const COLORREF tc = active ? p.accent : (i == hoverTab ? p.text : p.textSecondary);
+        UIStyle::drawText(mem, tabs[i], tabRects[i], tc,
+            active ? UIStyle::fontSemibold() : UIStyle::fontRegular(),
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    }
+
+    // content card (the page dialog sits inside it)
+    UIStyle::fillRoundRect(mem, rcContentCard, S(12), p.cardBg, p.cardBorder, 1.0f * px);
+
+    // footer link
+    {
+        const wchar_t* link = L"github.com/BeSuaIT/vikey";
+        HDC screen = GetDC(hDlg);
+        SIZE sz = UIStyle::measureText(screen, link, UIStyle::fontRegular());
+        ReleaseDC(hDlg, screen);
+        const int right = linkRect.right - S(8);
+        const int cy = (linkRect.top + linkRect.bottom) / 2;
+        if (linkHover) {
+            RECT pill = { right - sz.cx - S(10), linkRect.top + S(2), linkRect.right, linkRect.bottom - S(2) };
+            UIStyle::fillRoundRect(mem, pill, S(8), p.hoverSoft, UIStyle::NO_COLOR);
+        }
+        RECT tr = { right - sz.cx, linkRect.top, right, linkRect.bottom };
+        UIStyle::drawText(mem, link, tr, linkHover ? p.accent : p.textSecondary, UIStyle::fontRegular(),
+            DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        if (linkHover) {
+            RECT ul = { right - sz.cx, cy + sz.cy / 2 + S(1), right, cy + sz.cy / 2 + S(1) + S(1) };
+            UIStyle::fillSolid(mem, ul, p.accent);
+        }
+    }
+
+    BitBlt(hdc, clip.left, clip.top, clip.right - clip.left, clip.bottom - clip.top, mem, clip.left, clip.top, SRCCOPY);
+    SelectObject(mem, oldBmp);
+    DeleteObject(bmp);
+    DeleteDC(mem);
+}
+
+void MainControlDialog::drawPage(HDC hdc, int pageIndex, const RECT& clip) {
+    const UIStyle::Palette& p = UIStyle::palette();
+    RECT client;
+    GetClientRect(pageHwnd(pageIndex), &client);
+    const float px = (float)UIStyle::dpi() / 96.0f;
+
+    UIStyle::fillSolid(hdc, clip, p.cardBg);
+    for (const RECT& d : pageDecor[pageIndex].dividers) {
+        if (d.bottom >= clip.top && d.top <= clip.bottom) {
+            UIStyle::fillSolid(hdc, d, p.cardBorder);
+        }
+    }
+    for (const RECT& f : pageDecor[pageIndex].fields) {
+        if (f.bottom >= clip.top && f.top <= clip.bottom) {
+            UIStyle::fillRoundRect(hdc, f, S(8), p.editBg, p.controlBorder, 1.0f * px);
+        }
+    }
+    if (pageIndex == 1) {
+        // "+" separators of the hotkey rows
+        const RECT ra = { S(Layout::HK_PLUS_X), S(Layout::HK_ROW_A), S(Layout::HK_PLUS_X + Layout::HK_PLUS_W), S(Layout::HK_ROW_A + Layout::HK_FIELD_H) };
+        const RECT rb = { S(Layout::HK_PLUS_X), S(Layout::HK_ROW_B), S(Layout::HK_PLUS_X + Layout::HK_PLUS_W), S(Layout::HK_ROW_B + Layout::HK_FIELD_H) };
+        UIStyle::drawText(hdc, L"+", ra, p.textSecondary, UIStyle::fontRegular(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        UIStyle::drawText(hdc, L"+", rb, p.textSecondary, UIStyle::fontRegular(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    }
+}
+
+void MainControlDialog::redrawAll() {
+    RedrawWindow(hDlg, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+}
+
+void MainControlDialog::selectTab(int index) {
+    if (index < 0) index = 0;
+    if (index > 3) index = 3;
+    currentTab = index;
+    for (int i = 0; i < 4; i++) {
+        ShowWindow(pageHwnd(i), (i == index) ? SW_SHOW : SW_HIDE);
+    }
+    if (HWND page = pageHwnd(index)) {
+        InvalidateRect(page, NULL, TRUE);
+    }
+    if (hDlg) InvalidateRect(hDlg, &rcTabsTrack, FALSE);
+}
+
+// ---------------------------------------------------------------------------
+// Dialog procedure
+// ---------------------------------------------------------------------------
 INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam) {
     switch (uMsg) {
     case WM_INITDIALOG:
         this->hDlg = hDlg;
         initDialog();
         return TRUE;
+    case WM_CLOSE:
+        AppDelegate::getInstance()->closeDialog(this);
+        return TRUE;
+    case WM_ERASEBKGND:
+        return TRUE;
+    case WM_PAINT: {
+        PAINTSTRUCT ps;
+        HDC hdc = BeginPaint(hDlg, &ps);
+        drawMain(hdc, ps.rcPaint);
+        EndPaint(hDlg, &ps);
+        return TRUE;
+    }
+    case WM_CTLCOLORSTATIC: {
+        HDC hdc = (HDC)wParam;
+        HWND ctl = (HWND)lParam;
+        wchar_t cls[32] = { 0 };
+        GetClassNameW(ctl, cls, 32);
+        if (_wcsicmp(cls, L"Static") == 0) {
+            const UIStyle::Palette& p = UIStyle::palette();
+            SetBkMode(hdc, TRANSPARENT);
+            SetTextColor(hdc, isMutedStatic(ctl) ? p.textSecondary : p.text);
+            SetBkColor(hdc, p.cardBg);
+            return (INT_PTR)UIStyle::cardBgBrush();
+        }
+        break;
+    }
+    case WM_MOUSEMOVE: {
+        const int x = GET_X_LPARAM(lParam);
+        const int y = GET_Y_LPARAM(lParam);
+        const int ht = hitTestTab(x, y);
+        const bool lh = pointInRect(linkRect, x, y);
+        if (ht != hoverTab) {
+            hoverTab = ht;
+            InvalidateRect(hDlg, &rcTabsTrack, FALSE);
+        }
+        if (lh != linkHover) {
+            linkHover = lh;
+            RECT lr = linkRect;
+            InflateRect(&lr, S(8), S(4));
+            InvalidateRect(hDlg, &lr, FALSE);
+        }
+        TRACKMOUSEEVENT tme = { sizeof(tme), TME_LEAVE, hDlg, 0 };
+        TrackMouseEvent(&tme);
+        break;
+    }
+    case WM_MOUSELEAVE: {
+        if (hoverTab != -1 || linkHover) {
+            hoverTab = -1;
+            linkHover = false;
+            InvalidateRect(hDlg, &rcTabsTrack, FALSE);
+            RECT lr = linkRect;
+            InflateRect(&lr, S(8), S(4));
+            InvalidateRect(hDlg, &lr, FALSE);
+        }
+        break;
+    }
+    case WM_LBUTTONDOWN: {
+        const int x = GET_X_LPARAM(lParam);
+        const int y = GET_Y_LPARAM(lParam);
+        const int t = hitTestTab(x, y);
+        if (t >= 0) {
+            selectTab(t);
+        } else if (pointInRect(linkRect, x, y)) {
+            ShellExecute(NULL, _T("open"), VIKEY_URL, NULL, NULL, SW_SHOWNORMAL);
+        }
+        break;
+    }
+    case WM_SETCURSOR: {
+        if (LOWORD(lParam) == HTCLIENT) {
+            POINT pt;
+            GetCursorPos(&pt);
+            ScreenToClient(hDlg, &pt);
+            if (hitTestTab(pt.x, pt.y) >= 0 || pointInRect(linkRect, pt.x, pt.y)) {
+                SetCursor(LoadCursor(NULL, IDC_HAND));
+                return TRUE;
+            }
+        }
+        break;
+    }
     case WM_COMMAND: {
         int wmId = LOWORD(wParam);
         switch (wmId) {
@@ -283,10 +775,10 @@ INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
             break;
         }
         case IDC_BUTTON_MACRO_TABLE:
-            AppDelegate::getInstance()->onMacroTable();
+            if (HIWORD(wParam) == BN_CLICKED) AppDelegate::getInstance()->onMacroTable();
             break;
         case IDC_BUTTON_CONVERT_TOOL:
-            AppDelegate::getInstance()->onConvertTool();
+            if (HIWORD(wParam) == BN_CLICKED) AppDelegate::getInstance()->onConvertTool();
             break;
         case IDC_BUTTON_CHECK_UPDATE:
             onUpdateButton();
@@ -306,9 +798,6 @@ INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
         case IDC_BUTTON_REMOVE_EXCLUDED:
             onRemoveExcludedApp();
             break;
-        case IDC_BUTTON_GO_SOURCE_CODE:
-            ShellExecute(NULL, _T("open"), VIKEY_URL, NULL, NULL, SW_SHOWNORMAL);
-            break;
         default:
             if (HIWORD(wParam) == CBN_SELCHANGE) {
                 this->onComboBoxSelected((HWND)lParam, LOWORD(wParam));
@@ -327,45 +816,26 @@ INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
         }
         break;
     }
-    case WM_ERASEBKGND:
-        if (UITheme::isDark()) {
-            HBRUSH brush = UITheme::windowBrush();
-            HDC hdc = (HDC)wParam;
-            RECT rc;
-            GetClientRect(hDlg, &rc);
-            FillRect(hdc, &rc, brush);
+    case WM_DRAWITEM: {
+        LPDRAWITEMSTRUCT dis = (LPDRAWITEMSTRUCT)lParam;
+        if (dis && dis->CtlID == IDC_LIST_EXCLUDED_APPS) {
+            const UIStyle::Palette& p = UIStyle::palette();
+            const bool sel = (dis->itemState & ODS_SELECTED) != 0;
+            UIStyle::fillSolid(dis->hDC, dis->rcItem, sel ? p.accentSoft : p.editBg);
+            if (dis->itemID != (UINT)-1) {
+                wchar_t buf[512] = { 0 };
+                SendMessageW(dis->hwndItem, LB_GETTEXT, dis->itemID, (LPARAM)buf);
+                RECT tr = dis->rcItem;
+                tr.left += S(10);
+                tr.right -= S(6);
+                UIStyle::drawText(dis->hDC, buf, tr, sel ? p.text : p.text, UIStyle::fontRegular(),
+                    DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+            }
             return TRUE;
         }
         break;
-    case WM_CTLCOLORSTATIC:
-    case WM_CTLCOLORBTN:
-    case WM_CTLCOLOREDIT:
-    case WM_CTLCOLORLISTBOX: {
-        HBRUSH darkBrush = UITheme::onCtlColor((HDC)wParam, uMsg);
-        if (darkBrush) return (LRESULT)darkBrush;
-        break;
-    }
-    case WM_NOTIFY: {
-        switch (((LPNMHDR)lParam)->code) {
-        case TCN_SELCHANGE:
-            onTabIndexChanged();
-            break;
-        case NM_CLICK:
-        case NM_RETURN: {
-            PNMLINK link = (PNMLINK)lParam;
-            if (link->hdr.idFrom == IDC_SYSLINK_VIKEY || link->hdr.idFrom == IDC_SYSLINK_HOME_PAGE)
-                ShellExecute(NULL, _T("open"), VIKEY_URL, NULL, NULL, SW_SHOWNORMAL);
-            else if (link->hdr.idFrom == IDC_SYSLINK_FANPAGE)
-                ShellExecute(NULL, _T("open"), _T("https://github.com/tuyenvm/OpenKey"), NULL, NULL, SW_SHOWNORMAL);
-            else if (link->hdr.idFrom == IDC_SYSLINK_AUTHOR_EMAIL)
-                ShellExecute(NULL, _T("open"), _T("mailto:maivutuyen.91@gmail.com"), NULL, NULL, SW_SHOWNORMAL);
-            break;
-        }
-        }
-        break;
     }
     }
-
     return FALSE;
 }
 
@@ -378,48 +848,48 @@ INT_PTR MainControlDialog::tabPageEventProc(HWND hDlg, UINT uMsg, WPARAM wParam,
 #endif
         return TRUE;
     }
-    else if (uMsg == WM_ERASEBKGND) {
-        if (UITheme::isDark()) {
-            HDC hdc = (HDC)wParam;
-            RECT rc;
-            GetClientRect(hDlg, &rc);
-            FillRect(hdc, &rc, UITheme::windowBrush());
-        }
-        return TRUE;
-    }
-    else if (uMsg == WM_CTLCOLORSTATIC || uMsg == WM_CTLCOLORBTN || uMsg == WM_CTLCOLOREDIT || uMsg == WM_CTLCOLORLISTBOX) {
-        if (UITheme::isDark()) {
-            HBRUSH brush = UITheme::onCtlColor((HDC)wParam, uMsg);
-            if (brush) return (LRESULT)brush;
-        }
-        if ((uMsg == WM_CTLCOLORSTATIC || uMsg == WM_CTLCOLORBTN) && IsThemeActive()) {
-            SetBkMode((HDC)wParam, TRANSPARENT);
-            return (LRESULT)GetStockObject(COLOR_WINDOW + 1);
-        }
-    }
-    else if (uMsg == WM_PAINT && (IsThemeActive() || UITheme::isDark())) {
-        PAINTSTRUCT ps;
-        HDC hdc = BeginPaint(hDlg, &ps);
-
-        // All painting occurs here, between BeginPaint and EndPaint.
-        if (UITheme::isDark()) {
-            FillRect(hdc, &ps.rcPaint, UITheme::windowBrush());
-        } else {
-            FillRect(hdc, &ps.rcPaint, (HBRUSH)(COLOR_WINDOW + 1));
-        }
-
-        EndPaint(hDlg, &ps);
-
-        return 0;
-    }
-
 #ifdef _WIN64
     LONG_PTR attr = GetWindowLongPtr(hDlg, GWLP_USERDATA);
 #else
     long attr = GetWindowLong(hDlg, GWL_USERDATA);
 #endif
-    if (attr != 0) {
-        return ((MainControlDialog*)attr)->eventProc(hDlg, uMsg, wParam, lParam);
+    MainControlDialog* self = (attr != 0) ? (MainControlDialog*)attr : NULL;
+
+    if (uMsg == WM_ERASEBKGND) {
+        return TRUE;
+    }
+    if (uMsg == WM_PAINT) {
+        if (self) {
+            PAINTSTRUCT ps;
+            HDC hdc = BeginPaint(hDlg, &ps);
+            const int idx = self->pageIndexFor(hDlg);
+            if (idx >= 0) self->drawPage(hdc, idx, ps.rcPaint);
+            EndPaint(hDlg, &ps);
+            return TRUE;
+        }
+        return FALSE;
+    }
+    if (uMsg == WM_CTLCOLORSTATIC || uMsg == WM_CTLCOLORBTN || uMsg == WM_CTLCOLOREDIT || uMsg == WM_CTLCOLORLISTBOX) {
+        const UIStyle::Palette& p = UIStyle::palette();
+        HDC hdc = (HDC)wParam;
+        HWND ctl = (HWND)lParam;
+        if (uMsg == WM_CTLCOLOREDIT || uMsg == WM_CTLCOLORLISTBOX) {
+            SetTextColor(hdc, p.text);
+            SetBkColor(hdc, p.editBg);
+            return (INT_PTR)UIStyle::editBgBrush();
+        }
+        if (uMsg == WM_CTLCOLORSTATIC) {
+            SetBkMode(hdc, TRANSPARENT);
+            SetTextColor(hdc, self ? (self->isMutedStatic(ctl) ? p.textSecondary : p.text) : p.text);
+            SetBkColor(hdc, p.cardBg);
+            return (INT_PTR)UIStyle::cardBgBrush();
+        }
+        SetBkColor(hdc, p.cardBg);
+        return (INT_PTR)UIStyle::cardBgBrush();
+    }
+
+    if (self) {
+        return self->eventProc(hDlg, uMsg, wParam, lParam);
     }
     return FALSE;
 }
@@ -487,11 +957,12 @@ void MainControlDialog::fillData() {
 
 void MainControlDialog::applyTheme() {
     UITheme::apply(hDlg, vDarkMode != 0);
-    //pages are children of the main dialog, make sure they repaint too
+    // pages are children of the main dialog, make sure they repaint too
     InvalidateRect(hTabPage1, NULL, TRUE);
     InvalidateRect(hTabPage2, NULL, TRUE);
     InvalidateRect(hTabPage3, NULL, TRUE);
     InvalidateRect(hTabPage4, NULL, TRUE);
+    redrawAll();
 }
 
 void MainControlDialog::refreshExcludedList() {
@@ -502,6 +973,7 @@ void MainControlDialog::refreshExcludedList() {
         wstring item = utf8ToWideString(apps[i]);
         SendMessage(listExcludedApps, LB_ADDSTRING, 0, (LPARAM)item.c_str());
     }
+    InvalidateRect(listExcludedApps, NULL, TRUE);
 }
 
 void MainControlDialog::onAddExcludedFile() {
@@ -849,14 +1321,6 @@ void MainControlDialog::setSwitchKeyText(const HWND& hWnd, const UINT16& keyCode
         Uint16 key[] = { keyCode, 0 };
         SetWindowText(hWnd, (LPCWSTR)&key);
     }
-}
-
-void MainControlDialog::onTabIndexChanged() {
-    int index = TabCtrl_GetCurSel(hTab);
-    ShowWindow(hTabPage1, (index == 0) ? SW_SHOW : SW_HIDE);
-    ShowWindow(hTabPage2, (index == 1) ? SW_SHOW : SW_HIDE);
-    ShowWindow(hTabPage3, (index == 2) ? SW_SHOW : SW_HIDE);
-    ShowWindow(hTabPage4, (index == 3) ? SW_SHOW : SW_HIDE);
 }
 
 void MainControlDialog::onUpdateButton() {
