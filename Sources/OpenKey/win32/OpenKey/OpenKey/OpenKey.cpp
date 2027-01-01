@@ -126,10 +126,7 @@ static void addLegacyExcluded(const string& exeName) {
 	_specialCases.push_back(sc);
 }
 
-static void loadSpecialCases() {
-	_specialCases.clear();
-	wstring data = OpenKeyHelper::getRegString(_T("specialCases"));
-	string utf8 = wideStringToUtf8(data);
+static void parseSpecialCasesString(const string& utf8) {
 	size_t start = 0;
 	while (start <= utf8.size()) {
 		size_t end = utf8.find('\n', start);
@@ -163,10 +160,35 @@ static void loadSpecialCases() {
 		if (end == utf8.size()) break;
 		start = end + 1;
 	}
+}
+
+string getSpecialCasesSerialized() {
+	string out;
+	for (size_t i = 0; i < _specialCases.size(); i++) {
+		const SpecialCase& sc = _specialCases[i];
+		if (sc.exe.empty() || isOwnAppName(sc.exe)) continue;
+		char buf[64];
+		sprintf_s(buf, "|%d|%d|%d|%d\n", sc.lang, sc.code, sc.input, sc.mech);
+		out += sc.exe;
+		out += buf;
+	}
+	return out;
+}
+
+void setSpecialCasesFromSerialized(const string& data) {
+	_specialCases.clear();
+	parseSpecialCasesString(data);
+	saveSpecialCases();
+}
+
+static void loadSpecialCases() {
+	_specialCases.clear();
+	wstring data = OpenKeyHelper::getRegString(_T("specialCases"));
+	parseSpecialCasesString(wideStringToUtf8(data));
 	// migrate the old exclusion list (always type English)
 	wstring legacy = OpenKeyHelper::getRegString(_T("excludedApps"));
 	string legacyUtf8 = wideStringToUtf8(legacy);
-	start = 0;
+	size_t start = 0;
 	while (start <= legacyUtf8.size()) {
 		size_t end = legacyUtf8.find('\n', start);
 		if (end == string::npos) end = legacyUtf8.size();
@@ -427,10 +449,6 @@ void OpenKeyInit() {
 	APP_GET_DATA(vTrayIconVBorderColor, (int)RGB(224, 38, 138));
 	loadSpecialCases();
 
-	// Register the startup entry only after vRunAsAdmin has been loaded: the
-	// admin mode uses a scheduled task, the normal mode uses the Run key.
-	OpenKeyHelper::registerRunOnStartup(vRunWithWindows);
-
 	//init convert tool
 	APP_GET_DATA(convertToolDontAlertWhenCompleted, 0);
 	APP_GET_DATA(convertToolToAllCaps, 0);
@@ -444,6 +462,14 @@ void OpenKeyInit() {
 	if (convertToolHotKey == 0) {
 		convertToolHotKey = EMPTY_HOTKEY;
 	}
+
+	// Portable configuration next to the executable: ViKey.ini overrides the
+	// registry settings when present, then the current settings are written back.
+	loadConfigFile();
+
+	// Register the startup entry only after vRunAsAdmin/vRunWithWindows have been
+	// loaded: the admin mode uses a scheduled task, the normal mode uses the Run key.
+	OpenKeyHelper::registerRunOnStartup(vRunWithWindows);
 
 	pData = (vKeyHookState*)vKeyInit();
 
@@ -493,6 +519,9 @@ void OpenKeyInit() {
 	const string startupApp = OpenKeyHelper::getFrontMostAppExecuteName();
 	if (!isOwnAppName(startupApp)) _lastForegroundExe = startupApp;
 	applySpecialCaseRules(startupApp, true);
+
+	// Always keep ViKey.ini next to the executable up to date.
+	saveConfigFile();
 }
 
 void saveSmartSwitchKeyData() {

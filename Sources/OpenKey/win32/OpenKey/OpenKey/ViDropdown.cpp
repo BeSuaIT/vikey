@@ -15,6 +15,7 @@ ComboBox in the settings dialogs.
 #include <windowsx.h>
 #include <cwctype>
 #include <algorithm>
+#include <cstdlib>
 #include <string>
 #include <vector>
 #include <objidl.h>
@@ -67,6 +68,8 @@ struct Field {
 struct PopupData {
     Field* field = NULL;
     bool closing = false;
+    bool dragging = false;
+    int dragOffset = 0;
 };
 
 static int rowHeightPx() { return S(32); }
@@ -96,6 +99,48 @@ static void ensureVisible(Field* f) {
     const int maxTop = std::max(0, n - vis);
     if (f->scrollTop < 0) f->scrollTop = 0;
     if (f->scrollTop > maxTop) f->scrollTop = maxTop;
+}
+
+static void scrollList(Field* f, int deltaRows) {
+    if (!f || f->items.empty()) return;
+    const int n = (int)f->items.size();
+    const int vis = f->visibleRows > 0 ? f->visibleRows : n;
+    if (n <= vis) return;
+    const int maxTop = n - vis;
+    int nt = f->scrollTop + deltaRows;
+    if (nt < 0) nt = 0;
+    if (nt > maxTop) nt = maxTop;
+    if (nt == f->scrollTop) return;
+    f->scrollTop = nt;
+    if (f->hot < nt) f->hot = nt;
+    if (f->hot >= nt + vis) f->hot = nt + vis - 1;
+    if (f->popup) InvalidateRect(f->popup, NULL, FALSE);
+    if (f->hwnd) InvalidateRect(f->hwnd, NULL, FALSE);
+}
+
+struct ScrollMetrics {
+    int trackTop, trackH, thumbY, thumbH, trackX, thumbW;
+};
+
+static ScrollMetrics getScrollMetrics(Field* f, int w, int h) {
+    ScrollMetrics m = { 0, 0, 0, 0, 0, 0 };
+    const int total = (int)f->items.size();
+    const int vis = f->visibleRows > 0 ? f->visibleRows : total;
+    if (total <= vis) return m;
+    const int padV = rowPadPx();
+    m.trackTop = padV;
+    m.trackH = h - padV * 2;
+    m.trackX = w - S(12);
+    m.thumbW = S(6);
+    int th = (int)((long long)m.trackH * vis / total);
+    const int minThumb = S(26);
+    if (th < minThumb) th = minThumb;
+    if (th > m.trackH) th = m.trackH;
+    m.thumbH = th;
+    const int maxScroll = total - vis;
+    const int travel = m.trackH - m.thumbH;
+    m.thumbY = m.trackTop + (maxScroll > 0 ? travel * f->scrollTop / maxScroll : 0);
+    return m;
 }
 
 static void drawChevron(HDC hdc, int cx, int cy, bool up, COLORREF color, float px) {
@@ -241,16 +286,11 @@ static void paintPopup(PopupData* pd, HDC hdc) {
         }
     }
     if (hasScroll) {
-        const int trackX = w - S(10);
-        RECT track = { trackX, padV, trackX + S(4), h - padV };
-        UIStyle::fillRoundRect(mem, track, S(2), p.hoverSoft, UIStyle::NO_COLOR);
-        const int trackH = track.bottom - track.top;
-        int thumbH = (int)((long long)trackH * vis / total);
-        if (thumbH < S(18)) thumbH = S(18);
-        const int maxScroll = total - vis;
-        const int thumbY = track.top + (maxScroll > 0 ? (trackH - thumbH) * f->scrollTop / maxScroll : 0);
-        RECT thumb = { trackX, thumbY, trackX + S(4), thumbY + thumbH };
-        UIStyle::fillRoundRect(mem, thumb, S(2), p.controlBorder, UIStyle::NO_COLOR);
+        const ScrollMetrics sm = getScrollMetrics(f, w, h);
+        RECT track = { sm.trackX, sm.trackTop, sm.trackX + sm.thumbW, sm.trackTop + sm.trackH };
+        UIStyle::fillRoundRect(mem, track, S(3), p.hoverSoft, UIStyle::NO_COLOR);
+        RECT thumb = { sm.trackX, sm.thumbY, sm.trackX + sm.thumbW, sm.thumbY + sm.thumbH };
+        UIStyle::fillRoundRect(mem, thumb, S(3), p.controlBorder, UIStyle::NO_COLOR);
     }
 
     BitBlt(hdc, 0, 0, w, h, mem, 0, 0, SRCCOPY);
@@ -383,11 +423,50 @@ static LRESULT CALLBACK PopupProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
         return MA_NOACTIVATE;
     case WM_MOUSEMOVE: {
         if (pd && pd->field) {
-            const int idx = hitTestItem(pd->field, GET_Y_LPARAM(lParam));
-            if (idx != pd->field->hot) {
-                pd->field->hot = idx;
+            Field* f = pd->field;
+            RECT rc;
+            GetClientRect(hwnd, &rc);
+            const int x = GET_X_LPARAM(lParam);
+            const int y = GET_Y_LPARAM(lParam);
+            const ScrollMetrics sm = getScrollMetrics(f, rc.right, rc.bottom);
+            if (pd->dragging) {
+                // drag the scroll thumb
+                if (sm.trackH > 0) {
+                    const int total = (int)f->items.size();
+                    const int vis = f->visibleRows > 0 ? f->visibleRows : total;
+                    const int maxTop = std::max(0, total - vis);
+                    const int travel = sm.trackH - sm.thumbH;
+                    const int minY = sm.trackTop - S(20);
+                    const int maxY = sm.trackTop + sm.trackH + S(20);
+                    int my = y;
+                    if (my < minY) my = minY;
+                    if (my > maxY) my = maxY;
+                    int newThumbY = my - pd->dragOffset;
+                    if (newThumbY < sm.trackTop) newThumbY = sm.trackTop;
+                    if (newThumbY > sm.trackTop + travel) newThumbY = sm.trackTop + travel;
+                    const int newTop = (travel > 0) ? (int)((long long)(newThumbY - sm.trackTop) * maxTop / travel) : 0;
+                    if (newTop != f->scrollTop) {
+                        f->scrollTop = std::max(0, std::min(newTop, maxTop));
+                        if (f->hot < f->scrollTop) f->hot = f->scrollTop;
+                        if (f->hot >= f->scrollTop + vis) f->hot = f->scrollTop + vis - 1;
+                        InvalidateRect(hwnd, NULL, FALSE);
+                    }
+                }
+                return 0;
+            }
+            if (sm.trackH > 0 && x >= rc.right - S(18)) return 0;
+            const int idx = hitTestItem(f, y);
+            if (idx != f->hot) {
+                f->hot = idx;
                 InvalidateRect(hwnd, NULL, FALSE);
             }
+        }
+        return 0;
+    }
+    case WM_LBUTTONUP: {
+        if (pd && pd->dragging) {
+            pd->dragging = false;
+            return 0;
         }
         return 0;
     }
@@ -401,15 +480,18 @@ static LRESULT CALLBACK PopupProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             POINT pt = { x, y };
             if (PtInRect(&rc, pt)) {
                 const int total = (int)f->items.size();
-                const bool hasScroll = total > f->visibleRows;
-                if (hasScroll && x >= rc.right - S(16)) {
-                    // click on the slim scroll indicator: page up / page down
+                const ScrollMetrics sm = getScrollMetrics(f, rc.right, rc.bottom);
+                const bool hasScroll = sm.trackH > 0;
+                if (hasScroll && x >= rc.right - S(18)) {
+                    if (y >= sm.thumbY && y < sm.thumbY + sm.thumbH) {
+                        // start dragging the thumb
+                        pd->dragging = true;
+                        pd->dragOffset = y - sm.thumbY;
+                        return 0;
+                    }
+                    // click on the track: page up / page down
                     const int page = f->visibleRows > 0 ? f->visibleRows : 1;
-                    f->scrollTop += (y < (rc.top + rc.bottom) / 2) ? -page : page;
-                    const int maxTop = std::max(0, total - f->visibleRows);
-                    if (f->scrollTop < 0) f->scrollTop = 0;
-                    if (f->scrollTop > maxTop) f->scrollTop = maxTop;
-                    InvalidateRect(hwnd, NULL, FALSE);
+                    scrollList(f, ((y < sm.trackTop + sm.trackH / 2) ? -page : page));
                     return 0;
                 }
                 const int idx = hitTestItem(f, y);
@@ -432,12 +514,10 @@ static LRESULT CALLBACK PopupProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
     }
     case WM_MOUSEWHEEL: {
         if (pd && pd->field && pd->field->open && !pd->field->items.empty()) {
-            int delta = GET_WHEEL_DELTA_WPARAM(wParam);
+            const int delta = GET_WHEEL_DELTA_WPARAM(wParam);
             if (delta != 0) {
-                int n = (int)pd->field->items.size();
-                int step = (delta > 0) ? -1 : 1;
-                pd->field->hot = std::max(0, std::min(n - 1, pd->field->hot + step));
-                InvalidateRect(hwnd, NULL, FALSE);
+                const int rows = std::max(1, (std::abs(delta) / WHEEL_DELTA) * 3);
+                scrollList(pd->field, delta > 0 ? -rows : rows);
             }
         }
         return 0;
@@ -563,7 +643,8 @@ static LRESULT CALLBACK FieldProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             } else if (m->message == WM_KEYDOWN) {
                 const UINT vk = (UINT)m->wParam;
                 if (vk == VK_RETURN || vk == VK_ESCAPE || vk == VK_TAB || vk == VK_UP || vk == VK_DOWN ||
-                    vk == VK_HOME || vk == VK_END || vk == VK_F4 || vk == VK_SPACE) {
+                    vk == VK_HOME || vk == VK_END || vk == VK_F4 || vk == VK_SPACE ||
+                    vk == VK_PRIOR || vk == VK_NEXT) {
                     code |= DLGC_WANTALLKEYS;
                 }
             }
@@ -584,6 +665,8 @@ static LRESULT CALLBACK FieldProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             switch (wParam) {
             case VK_UP: moveHot(f, -1); return 0;
             case VK_DOWN: moveHot(f, 1); return 0;
+            case VK_PRIOR: { const int page = f->visibleRows > 0 ? f->visibleRows : 5; moveHot(f, -page); return 0; }
+            case VK_NEXT: { const int page = f->visibleRows > 0 ? f->visibleRows : 5; moveHot(f, page); return 0; }
             case VK_HOME: if (n) { f->hot = 0; ensureVisible(f); invalidatePopup(f); } return 0;
             case VK_END: if (n) { f->hot = n - 1; ensureVisible(f); invalidatePopup(f); } return 0;
             case VK_RETURN: {
@@ -639,7 +722,10 @@ static LRESULT CALLBACK FieldProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
     case WM_MOUSEWHEEL: {
         if (f && f->open && !f->items.empty()) {
             const int delta = GET_WHEEL_DELTA_WPARAM(wParam);
-            if (delta != 0) moveHot(f, delta > 0 ? -1 : 1);
+            if (delta != 0) {
+                const int rows = std::max(1, (std::abs(delta) / WHEEL_DELTA) * 3);
+                scrollList(f, delta > 0 ? -rows : rows);
+            }
             return 0;
         }
         break;

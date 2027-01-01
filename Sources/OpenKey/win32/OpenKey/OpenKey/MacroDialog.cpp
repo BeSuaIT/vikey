@@ -233,6 +233,7 @@ void MacroDialog::saveAndReload() {
 
 	//reload data
 	fillData();
+	saveConfigFile();
 }
 
 void MacroDialog::insertItem(const int& index, LPTSTR macroName, LPTSTR macroContent) {

@@ -119,6 +119,7 @@ void TrayIconDialog::persistSettings() {
 	APP_SET_DATA(vTrayIconVFillColor, vTrayIconVFillColor);
 	APP_SET_DATA(vTrayIconVBorderOn, vTrayIconVBorderOn);
 	APP_SET_DATA(vTrayIconVBorderColor, vTrayIconVBorderColor);
+	saveConfigFile();
 }
 
 void TrayIconDialog::pickColor(int index) {

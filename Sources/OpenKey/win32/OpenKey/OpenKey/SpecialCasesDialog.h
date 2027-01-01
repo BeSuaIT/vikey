@@ -24,6 +24,7 @@ private:
 	RECT rcListField = { 0, 0, 0, 0 };
 	bool listFocused = false;
 	bool pickMode = false;
+	bool pickArmed = false;
 	HWND hlwnd = NULL;
 	std::vector<AppItem> appItems;
 	std::map<std::wstring, HICON> iconCache;
@@ -53,6 +54,7 @@ private:
 	void beginPickDrag();
 	void endPickDrag(bool apply);
 	void updatePickHighlight();
+	void pollPick();
 	bool appFromScreenPoint(POINT pt, std::wstring& exe, RECT* winRect) const;
 	static void ensurePickFrameClass();
 	static LRESULT CALLBACK pickFrameProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);

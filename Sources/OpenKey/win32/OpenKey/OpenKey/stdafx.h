@@ -99,6 +99,11 @@ extern int vTrayIconVBorderOn;
 extern int vTrayIconVBorderColor;
 extern const string& getLastForegroundExe();
 extern void rememberCodeForLastApp(int code);
+extern string getSpecialCasesSerialized();
+extern void setSpecialCasesFromSerialized(const string& data);
+// portable configuration file (ViKey.ini next to the executable)
+extern void loadConfigFile();
+extern void saveConfigFile();
 
 // Special cases: per-application overrides (language, code table, input type,
 // key sending mechanism), implemented in OpenKey.cpp. -1 means "use default".

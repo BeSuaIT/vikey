@@ -432,6 +432,12 @@ LRESULT CALLBACK SpecialCasesDialog::pickButtonProc(HWND hwnd, UINT msg, WPARAM 
 bool SpecialCasesDialog::appFromScreenPoint(POINT pt, std::wstring& exe, RECT* winRect) const {
 	HWND hit = WindowFromPoint(pt);
 	if (!hit) return false;
+	if (hit == hlwnd) {
+		// the layered highlight is click-through, but be defensive: look at the next window below it
+		HWND below = GetWindow(hit, GW_HWNDNEXT);
+		while (below && below == hlwnd) below = GetWindow(below, GW_HWNDNEXT);
+		if (below) hit = below;
+	}
 	HWND root = GetAncestor(hit, GA_ROOT);
 	if (!root) return false;
 	DWORD pid = 0;
@@ -449,20 +455,22 @@ bool SpecialCasesDialog::appFromScreenPoint(POINT pt, std::wstring& exe, RECT* w
 void SpecialCasesDialog::beginPickDrag() {
 	if (pickMode) return;
 	pickMode = true;
+	pickArmed = false;
 	ensurePickFrameClass();
 	if (!hlwnd) {
 		hlwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
 			kPickFrameClass, L"", WS_POPUP, 0, 0, 10, 10, hDlg, NULL, GetModuleHandleW(NULL), NULL);
-		if (hlwnd) SetLayeredWindowAttributes(hlwnd, 0, 190, LWA_ALPHA);
+		if (hlwnd) SetLayeredWindowAttributes(hlwnd, 0, 215, LWA_ALPHA);
 	}
 	SetCapture(hDlg);
 	SetCursor(LoadCursor(NULL, IDC_CROSS));
+	SetTimer(hDlg, 0x51, 30, NULL);
 	updatePickHighlight();
 }
 
 void SpecialCasesDialog::endPickDrag(bool apply) {
 	if (!pickMode) return;
-	if (hlwnd) ShowWindow(hlwnd, SW_HIDE);
+	if (hDlg) KillTimer(hDlg, 0x51);
 	if (apply) {
 		POINT pt;
 		GetCursorPos(&pt);
@@ -472,6 +480,7 @@ void SpecialCasesDialog::endPickDrag(bool apply) {
 		}
 	}
 	pickMode = false;
+	pickArmed = false;
 	if (GetCapture() == hDlg) ReleaseCapture();
 	if (hlwnd) ShowWindow(hlwnd, SW_HIDE);
 	SetCursor(LoadCursor(NULL, IDC_ARROW));
@@ -479,23 +488,75 @@ void SpecialCasesDialog::endPickDrag(bool apply) {
 
 void SpecialCasesDialog::updatePickHighlight() {
 	if (!pickMode || !hlwnd) return;
-	if (IsWindowVisible(hlwnd)) ShowWindow(hlwnd, SW_HIDE);
 	POINT pt;
 	GetCursorPos(&pt);
 	SetCursor(LoadCursor(NULL, IDC_CROSS));
 	std::wstring exe;
 	RECT wr;
-	if (!appFromScreenPoint(pt, exe, &wr)) return;
+	if (!appFromScreenPoint(pt, exe, &wr)) {
+		if (IsWindowVisible(hlwnd)) ShowWindow(hlwnd, SW_HIDE);
+		return;
+	}
 	const int w = wr.right - wr.left;
 	const int h = wr.bottom - wr.top;
-	if (w <= 0 || h <= 0) return;
-	const int t = S(3);
+	if (w <= 0 || h <= 0) {
+		ShowWindow(hlwnd, SW_HIDE);
+		return;
+	}
+	const int t = S(5);
 	HRGN outer = CreateRectRgn(0, 0, w, h);
 	HRGN inner = CreateRectRgn(t, t, w - t, h - t);
 	CombineRgn(outer, outer, inner, RGN_DIFF);
 	DeleteObject(inner);
 	SetWindowRgn(hlwnd, outer, TRUE);
 	SetWindowPos(hlwnd, HWND_TOPMOST, wr.left, wr.top, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+	SetLayeredWindowAttributes(hlwnd, 0, 215, LWA_ALPHA);
+}
+
+// Polled while picking so the highlight follows the cursor and the target is
+// selected even if mouse capture was lost for any reason.
+void SpecialCasesDialog::pollPick() {
+	if (!pickMode) {
+		KillTimer(hDlg, 0x51);
+		return;
+	}
+	SetCursor(LoadCursor(NULL, IDC_CROSS));
+	const bool leftDown = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+	const bool rightDown = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+	const bool escDown = (GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0;
+	if (rightDown || escDown) {
+		endPickDrag(false);
+		return;
+	}
+	const bool overOwn = [this]() -> bool {
+		POINT pt;
+		GetCursorPos(&pt);
+		HWND hit = WindowFromPoint(pt);
+		if (!hit) return false;
+		HWND root = GetAncestor(hit, GA_ROOT);
+		DWORD pid = 0;
+		if (root) GetWindowThreadProcessId(root, &pid);
+		return pid == GetCurrentProcessId();
+	}();
+	if (!pickArmed) {
+		if (leftDown) {
+			updatePickHighlight();
+		} else {
+			// button released: pick the window below the cursor, or stay armed if still on our dialog
+			if (overOwn) {
+				pickArmed = true;
+				if (hlwnd) ShowWindow(hlwnd, SW_HIDE);
+			} else {
+				endPickDrag(true);
+			}
+		}
+	} else {
+		updatePickHighlight();
+		if (leftDown) {
+			if (overOwn) endPickDrag(false);
+			else endPickDrag(true);
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -525,6 +586,7 @@ void SpecialCasesDialog::onAdd() {
 		}
 	}
 	InvalidateRect(listApps, NULL, TRUE);
+	saveConfigFile();
 }
 
 void SpecialCasesDialog::onRemove() {
@@ -533,6 +595,7 @@ void SpecialCasesDialog::onRemove() {
 	if (removeSpecialCase(wideStringToUtf8(exe))) {
 		refreshList();
 		resetFields();
+		saveConfigFile();
 	}
 }
 
@@ -682,9 +745,16 @@ INT_PTR SpecialCasesDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARA
 		AppDelegate::getInstance()->closeDialog(this);
 		return TRUE;
 	case WM_DESTROY:
+		KillTimer(hDlg, 0x51);
 		if (hlwnd && IsWindow(hlwnd)) {
 			DestroyWindow(hlwnd);
 			hlwnd = NULL;
+		}
+		break;
+	case WM_TIMER:
+		if (wParam == 0x51) {
+			pollPick();
+			return 0;
 		}
 		break;
 	case WM_ERASEBKGND:

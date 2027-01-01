@@ -297,6 +297,7 @@ void ConvertToolDialog::onComboBoxSelected(const HWND & hCombobox, const int & c
 	} else if (hCombobox == comboboxDest) {
 		APP_SET_DATA(convertToolToCode, (int)SendMessage(hCombobox, CB_GETCURSEL, 0, 0));
 	}
+	saveConfigFile();
 }
 
 void ConvertToolDialog::onCheckboxClicked(const HWND & hWnd) {
@@ -346,6 +347,7 @@ void ConvertToolDialog::onCheckboxClicked(const HWND & hWnd) {
 	}
 
 	SystemTrayHelper::updateData();
+	saveConfigFile();
 }
 
 void ConvertToolDialog::onCharacter(const HWND& hWnd, const UINT16 & keyCode) {
@@ -365,6 +367,7 @@ void ConvertToolDialog::onCharacter(const HWND& hWnd, const UINT16 & keyCode) {
 		APP_SET_DATA(convertToolHotKey, convertToolHotKey);
 		setSwitchKeyText(hWnd, code);
 		SystemTrayHelper::updateData();
+		saveConfigFile();
 	}
 }
 
@@ -373,6 +376,7 @@ void ConvertToolDialog::onSwitchButton() {
 	APP_SET_DATA(convertToolFromCode, convertToolToCode);
 	APP_SET_DATA(convertToolToCode, temp);
 	fillData();
+	saveConfigFile();
 }
 
 void ConvertToolDialog::onConvertButton() {

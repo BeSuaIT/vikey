@@ -208,6 +208,7 @@
     <ClCompile Include="UIStyle.cpp" />
     <ClCompile Include="ViDropdown.cpp" />
     <ClCompile Include="SpecialCasesDialog.cpp" />
+    <ClCompile Include="ConfigFile.cpp" />
     <ClCompile Include="TrayIconPainter.cpp" />
     <ClCompile Include="TrayIconDialog.cpp" />
     <ClCompile Include="SystemTrayHelper.cpp" />

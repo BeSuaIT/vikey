@@ -514,30 +514,27 @@ void MainControlDialog::layoutSystemPage() {
 
     const int c1 = Layout::COL1_X, c2 = Layout::COL2_X;
     const int w1 = Layout::COL1_W, w2 = Layout::COL2_W;
-    const int leftRows[4] = { 2, 30, 58, 86 };
-    moveCtrl(checkRunAsAdmin,            c1, leftRows[0], w1, Layout::ROW_H);
-    moveCtrl(checkRunWithWindows,        c1, leftRows[1], w1, Layout::ROW_H);
-    moveCtrl(checkShowOnStartup,         c1, leftRows[2], w1, Layout::ROW_H);
-    moveCtrl(checkCreateDesktopShortcut, c1, leftRows[3], w1, Layout::ROW_H);
-    const int rightRows[5] = { 2, 30, 58, 86, 114 };
-    // "Tùy chỉnh Tray icon" checkbox + pencil button share row 0
-    moveCtrl(checkModernIcon,            c2, rightRows[0], 180, Layout::ROW_H);
+    const int rows[5] = { 2, 30, 58, 86, 114 };
+    // left column: five checkboxes in a clean vertical stack
+    moveCtrl(checkRunAsAdmin,            c1, rows[0], w1, Layout::ROW_H);
+    moveCtrl(checkRunWithWindows,        c1, rows[1], w1, Layout::ROW_H);
+    moveCtrl(checkShowOnStartup,         c1, rows[2], w1, Layout::ROW_H);
+    moveCtrl(checkCreateDesktopShortcut, c1, rows[3], w1, Layout::ROW_H);
+    moveCtrl(checkRememberTableCode,     c1, rows[4], w1, Layout::ROW_H);
+    // right column: five checkboxes in a clean vertical stack
+    moveCtrl(checkModernIcon,            c2, rows[0], 180, Layout::ROW_H);
     moveCtrl(btnTrayCustom,              c2 + 184, 0, 30, 26);
-    moveCtrl(checkFixChromium,           c2, rightRows[1], w2, Layout::ROW_H);
-    moveCtrl(checkSupportMetroApp,       c2, rightRows[2], w2, Layout::ROW_H);
-    moveCtrl(checkUseClipboard,          c2, rightRows[3], w2, Layout::ROW_H);
-    moveCtrl(checkAutoExclude,           c2, rightRows[4], w2, Layout::ROW_H);
+    moveCtrl(checkFixChromium,           c2, rows[1], w2, Layout::ROW_H);
+    moveCtrl(checkSupportMetroApp,       c2, rows[2], w2, Layout::ROW_H);
+    moveCtrl(checkUseClipboard,          c2, rows[3], w2, Layout::ROW_H);
+    moveCtrl(checkAutoExclude,           c2, rows[4], w2, Layout::ROW_H);
 
-    // "Chế độ màu" row (left column)
+    // sixth row: both "settings" items line up at the same height
     HWND lblTheme = findStatic(hTabPage3, L"Chế độ màu:");
-    moveCtrl(lblTheme, c1, 116, 70, 30);
-    moveCtrl(comboThemeMode, 84, 116, 180, 30);
-    // remember code table checkbox (left column row 5)
-    moveCtrl(checkRememberTableCode, c1, 150, w1, Layout::ROW_H);
-
-    // "Trường hợp đặc biệt" checkbox + three-dot button (right column row 5)
-    moveCtrl(checkSpecialCases, c2, 144, 190, 30);
-    moveCtrl(btnSpecialCases, 484, 144, 40, 30);
+    moveCtrl(lblTheme, c1, 142, 70, 30);
+    moveCtrl(comboThemeMode, 84, 142, 180, 30);
+    moveCtrl(checkSpecialCases, c2, 142, 190, 30);
+    moveCtrl(btnSpecialCases, 484, 142, 40, 30);
 
     pageDecor[2].dividers.push_back(RECT{ S(8), S(186), S(Layout::PAGE_W - 8), S(187) });
     HWND lblUpdate = findStatic(hTabPage3, L"Cập nhật");
@@ -1019,6 +1016,7 @@ void MainControlDialog::onComboBoxSelected(const HWND& hCombobox, const int& com
         applyTheme();
     }
     SystemTrayHelper::updateData();
+    saveConfigFile();
 }
 
 void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
@@ -1217,6 +1215,7 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
         updateSpecialDependents();
     }
     SystemTrayHelper::updateData();
+    saveConfigFile();
 }
 
 void MainControlDialog::onCharacter(const HWND& hWnd, const UINT16& keyCode) {
@@ -1249,6 +1248,7 @@ void MainControlDialog::onCharacter(const HWND& hWnd, const UINT16& keyCode) {
         setSwitchKeyText(hWnd, code);
         SystemTrayHelper::updateData();
     }
+    saveConfigFile();
 }
 
 void MainControlDialog::setSwitchKeyText(const HWND& hWnd, const UINT16& keyCode) {

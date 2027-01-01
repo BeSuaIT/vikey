@@ -163,6 +163,7 @@ void AppDelegate::createMainDialog() {
 }
 
 void AppDelegate::closeDialog(BaseDialog * dialog) {
+	saveConfigFile();
 	dialog->closeDialog();
 	if (mainDialog == dialog) {
 		delete mainDialog;
@@ -198,6 +199,7 @@ void AppDelegate::onInputMethodChangedFromHotKey() {
 		mainDialog->fillData();
 	}
 	SystemTrayHelper::updateData();
+	saveConfigFile();
 }
 
 void AppDelegate::onDefaultConfig() {
@@ -233,6 +235,7 @@ void AppDelegate::onDefaultConfig() {
 		mainDialog->fillData();
 	}
 	SystemTrayHelper::updateData();
+	saveConfigFile();
 }
 
 void AppDelegate::onToggleVietnamese() {
@@ -247,6 +250,7 @@ void AppDelegate::onToggleVietnamese() {
 		setAppInputMethodStatus(exe, vLanguage | (vCodeTable << 1));
 		saveSmartSwitchKeyData();
 	}
+	saveConfigFile();
 }
 
 void AppDelegate::onToggleCheckSpelling() {
@@ -255,6 +259,7 @@ void AppDelegate::onToggleCheckSpelling() {
 		mainDialog->fillData();
 	}
 	vSetCheckSpelling();
+	saveConfigFile();
 }
 
 void AppDelegate::onToggleUseSmartSwitchKey() {
@@ -262,6 +267,7 @@ void AppDelegate::onToggleUseSmartSwitchKey() {
 	if (mainDialog) {
 		mainDialog->fillData();
 	}
+	saveConfigFile();
 }
 
 void AppDelegate::onToggleUseMacro() {
@@ -269,6 +275,7 @@ void AppDelegate::onToggleUseMacro() {
 	if (mainDialog) {
 		mainDialog->fillData();
 	}
+	saveConfigFile();
 }
 
 void AppDelegate::onMacroTable() {
@@ -323,6 +330,7 @@ void AppDelegate::onInputType(const int & type) {
 	if (mainDialog) {
 		mainDialog->fillData();
 	}
+	saveConfigFile();
 }
 
 void AppDelegate::onTableCode(const int & code) {
@@ -334,6 +342,7 @@ void AppDelegate::onTableCode(const int & code) {
 		setAppInputMethodStatus(OpenKeyHelper::getFrontMostAppExecuteName(), vLanguage | (vCodeTable << 1));
 		saveSmartSwitchKeyData();
 	}
+	saveConfigFile();
 }
 
 void AppDelegate::onControlPanel() {
@@ -350,6 +359,7 @@ void AppDelegate::onOpenKeyAbout() {
 }
 
 void AppDelegate::onOpenKeyExit() {
+	saveConfigFile();
 	OpenKeyManager::freeEngine();
 	SystemTrayHelper::removeSystemTray();
 	PostQuitMessage(0);

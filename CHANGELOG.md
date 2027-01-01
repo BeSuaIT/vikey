@@ -19,6 +19,10 @@
 - Cửa sổ Trường hợp đặc biệt: danh sách chọn ứng dụng liệt kê đầy đủ tiến trình đang chạy kèm biểu tượng, tên mô tả và tên tệp .exe, có thanh cuộn; nút hồng tâm hoạt động theo kiểu kéo thả lên cửa sổ cần chọn (có khung highlight viền xanh).
 - Các chuỗi hiển thị "OpenKey" đổi thành "ViKey" (giữ nguyên hộp thoại Giới thiệu); liên kết github ở chân trang màu xanh accent.
 - Thay "Dùng biểu tượng hiện đại (Windows 10)" bằng **Tùy chỉnh Tray icon** kèm nút bút chì mở cửa sổ chọn màu nền / màu viền cho biểu tượng V và E, xem trước và cập nhật tray icon ngay lập tức.
+- Menu dropdown: cuộn được bằng con lăn chuột (3 dòng mỗi nấc), kéo được thanh cuộn bên phải, bấm thanh cuộn để lật trang, phím PageUp/PageDown/Home/End; áp dụng cho mọi dropdown (Bảng mã, Kiểu gõ, chọn ứng dụng…).
+- Chọn cửa sổ bằng nút hồng tâm: giữ chuột kéo lên cửa sổ cần chọn sẽ hiện khung viền xanh dày bao quanh cửa sổ đó; thả chuột để chọn (hoặc bấm nút rồi bấm vào cửa sổ, chuột phải/Esc để huỷ).
+- Tab Hệ thống: sắp xếp lại thành 2 cột cân đối (mỗi cột 5 checkbox), hàng cuối cùng gồm "Chế độ màu" (trái) và "Trường hợp đặc biệt" (phải) thẳng hàng.
+- **ViKey.ini** cạnh file thực thi: tự động lưu toàn bộ cài đặt (ngôn ngữ, bảng mã, kiểu gõ, phím tắt, gõ tắt, trường hợp đặc biệt, màu tray icon…) mỗi khi thay đổi; khi khởi động nếu có file này sẽ ưu tiên đọc từ đó, giúp sao chép/mang cấu hình sang nơi khác.
 - Thay combobox mặc định bằng điều khiển dropdown tự vẽ: ô chọn bo góc, mũi tên nét mảnh, menu xổ xuống bo góc đồng bộ ở cả chế độ sáng/tối, có trạng thái hover, dấu tích mục đang chọn, hỗ trợ bàn phím và cuộn chuột.
 - Các ô nhập liệu (phím tắt, gõ tắt, chuyển mã...) được bo góc và đổi viền accent khi focus; danh sách gõ tắt, danh sách loại trừ cũng dùng khung bo góc thống nhất.
 
