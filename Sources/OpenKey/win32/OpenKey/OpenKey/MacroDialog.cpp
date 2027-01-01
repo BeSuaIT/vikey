@@ -49,6 +49,17 @@ INT_PTR MacroDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPara
 		PAINTSTRUCT ps;
 		HDC hdc = BeginPaint(hDlg, &ps);
 		FillRect(hdc, &ps.rcPaint, UIStyle::windowBgBrush());
+		const UIStyle::Palette& p = UIStyle::palette();
+		const float px = (float)UIStyle::dpi() / 96.0f;
+		auto frame = [&](const RECT& f, bool focused) {
+			if (f.right > f.left) {
+				UIStyle::fillRoundRect(hdc, f, UIStyle::scale(8), p.editBg,
+					focused ? p.accent : p.controlBorder, focused ? 1.5f * px : 1.0f * px);
+			}
+		};
+		frame(rcNameField, focusedEdit == hMacroName);
+		frame(rcContentField, focusedEdit == hMacroContent);
+		frame(rcListField, false);
 		EndPaint(hDlg, &ps);
 		return TRUE;
 	}
@@ -102,6 +113,16 @@ INT_PTR MacroDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPara
 				}
 			} else if (HIWORD(wParam) == BN_CLICKED) {
 				this->onCheckboxClicked((HWND)lParam);
+			} else if (HIWORD(wParam) == EN_SETFOCUS) {
+				if ((HWND)lParam == hMacroName || (HWND)lParam == hMacroContent) {
+					focusedEdit = (HWND)lParam;
+					InvalidateRect(hDlg, NULL, FALSE);
+				}
+			} else if (HIWORD(wParam) == EN_KILLFOCUS) {
+				if ((HWND)lParam == focusedEdit) {
+					focusedEdit = NULL;
+					InvalidateRect(hDlg, NULL, FALSE);
+				}
 			}
 			break;
 		}
@@ -136,6 +157,9 @@ void MacroDialog::initDialog() {
 	UIStyle::init();
 	UIStyle::prepareDialog(hDlg, false);
 	SendMessage(listMacro, WM_SETFONT, (WPARAM)UIStyle::fontRegular(), FALSE);
+	wrapField(hMacroName, rcNameField, 7);
+	wrapField(hMacroContent, rcContentField, 7);
+	wrapField(listMacro, rcListField, 7);
 
 	RECT listRc;
 	GetClientRect(listMacro, &listRc);
@@ -157,6 +181,27 @@ void MacroDialog::initDialog() {
 
 	applyTheme();
 	fillData();
+}
+
+void MacroDialog::wrapField(HWND ctrl, RECT& field, int radius) {
+	if (!ctrl) return;
+	RECT r;
+	GetWindowRect(ctrl, &r);
+	MapWindowPoints(NULL, hDlg, (LPPOINT)&r, 2);
+	const int inset = UIStyle::scale(1);
+	field = { r.left - inset, r.top - inset, r.right + inset, r.bottom + inset };
+	LONG_PTR st = GetWindowLongPtr(ctrl, GWL_STYLE);
+	st &= ~(LONG_PTR)WS_BORDER;
+	SetWindowLongPtr(ctrl, GWL_STYLE, st);
+	LONG_PTR ex = GetWindowLongPtr(ctrl, GWL_EXSTYLE);
+	ex &= ~(LONG_PTR)WS_EX_CLIENTEDGE;
+	SetWindowLongPtr(ctrl, GWL_EXSTYLE, ex);
+	const int w = r.right - r.left;
+	const int h = r.bottom - r.top;
+	SetWindowPos(ctrl, NULL, field.left + inset, field.top + inset, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+	const int d = UIStyle::scale(radius * 2);
+	HRGN rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, d, d);
+	SetWindowRgn(ctrl, rgn, TRUE);
 }
 
 void MacroDialog::applyTheme() {

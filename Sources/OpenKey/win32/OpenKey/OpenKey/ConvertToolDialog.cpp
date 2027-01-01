@@ -48,7 +48,10 @@ INT_PTR ConvertToolDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
 		FillRect(hdc, &ps.rcPaint, UIStyle::windowBgBrush());
 		if (rcKeyField.right > rcKeyField.left) {
 			const UIStyle::Palette& p = UIStyle::palette();
-			UIStyle::fillRoundRect(hdc, rcKeyField, UIStyle::scale(7), p.editBg, p.controlBorder, 1.0f);
+			const float px = (float)UIStyle::dpi() / 96.0f;
+			const bool focused = keyFocused && checkKey && IsWindowEnabled(checkKey);
+			UIStyle::fillRoundRect(hdc, rcKeyField, UIStyle::scale(8), p.editBg,
+				focused ? p.accent : p.controlBorder, focused ? 1.5f * px : 1.0f * px);
 		}
 		EndPaint(hDlg, &ps);
 		return TRUE;
@@ -97,6 +100,14 @@ INT_PTR ConvertToolDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
 					OpenKeyManager::_lastKeyCode = 0;
 					this->onCharacter((HWND)lParam, _lastKeyCode);
 				}
+			}
+			else if (HIWORD(wParam) == EN_SETFOCUS && (HWND)lParam == checkKey) {
+				keyFocused = true;
+				InvalidateRect(hDlg, &rcKeyField, FALSE);
+			}
+			else if (HIWORD(wParam) == EN_KILLFOCUS && (HWND)lParam == checkKey) {
+				keyFocused = false;
+				InvalidateRect(hDlg, &rcKeyField, FALSE);
 			}
 			break;
 		}
@@ -214,14 +225,7 @@ void ConvertToolDialog::layout() {
 
 	mv(findChild(hDlg, L"Static", L"Bảng mã nguồn"), 36, 238, 180, 18);
 	mv(findChild(hDlg, L"Static", L"Bảng mã đích"), 250, 238, 180, 18);
-	SendMessage(comboboxSource, CB_SETITEMHEIGHT, -1, CS(21));
-	SendMessage(comboboxSource, CB_SETITEMHEIGHT, 0, CS(22));
-	SendMessage(comboboxDest, CB_SETITEMHEIGHT, -1, CS(21));
-	SendMessage(comboboxDest, CB_SETITEMHEIGHT, 0, CS(22));
-	RECT cr;
-	GetWindowRect(comboboxSource, &cr);
-	int ch = cr.bottom - cr.top;
-	if (ch < CS(28)) ch = CS(28);
+	const int ch = CS(30);
 	SetWindowPos(comboboxSource, NULL, CS(36), CS(258), CS(150), ch, SWP_NOZORDER | SWP_NOACTIVATE);
 	SetWindowPos(comboboxDest, NULL, CS(250), CS(258), CS(150), ch, SWP_NOZORDER | SWP_NOACTIVATE);
 	const int swY = CS(258) + (ch - CS(28)) / 2;

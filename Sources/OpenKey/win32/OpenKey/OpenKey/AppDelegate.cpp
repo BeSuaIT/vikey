@@ -12,6 +12,7 @@ You can fork, modify, improve this program. If you
 redistribute your new version, it MUST be open source.
 -----------------------------------------------------------*/
 #include "AppDelegate.h"
+#include "ViDropdown.h"
 
 static AppDelegate* _instance;
 
@@ -108,6 +109,8 @@ int AppDelegate::run(HINSTANCE hInstance) {
 
 	//init OpenKey Engine
 	OpenKeyManager::initEngine();
+	//register the custom drop-down control class before any dialog is created
+	ViDropdown::registerClass(hInstance);
 
 	//create system tray
 	SystemTrayHelper::createSystemTrayIcon(hInstance);

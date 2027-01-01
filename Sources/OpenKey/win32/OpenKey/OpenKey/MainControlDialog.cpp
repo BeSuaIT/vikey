@@ -46,7 +46,7 @@ namespace Layout {
     const int HK_ROW_C = 200;
     const int HK_FIELD_X = 320;
     const int HK_FIELD_W = 84;
-    const int HK_FIELD_H = 26;
+    const int HK_FIELD_H = 28;
     const int HK_PLUS_X = 300;
     const int HK_PLUS_W = 18;
 }
@@ -279,7 +279,7 @@ void MainControlDialog::placeField(int pageIndex, HWND ctrl, int x, int y, int w
     ex &= ~(LONG_PTR)WS_EX_CLIENTEDGE;
     SetWindowLongPtr(ctrl, GWL_EXSTYLE, ex);
     RECT rc = { S(x), S(y), S(x + w), S(y + h) };
-    pageDecor[pageIndex].fields.push_back(rc);
+    pageDecor[pageIndex].fields.push_back(FieldBox{ rc, ctrl });
     const int inset = S(1);
     const int wx = rc.left + inset;
     const int wy = rc.top + inset;
@@ -289,6 +289,19 @@ void MainControlDialog::placeField(int pageIndex, HWND ctrl, int x, int y, int w
     const int r = S(7);
     HRGN rgn = CreateRoundRectRgn(0, 0, ww + 1, wh + 1, r * 2, r * 2);
     SetWindowRgn(ctrl, rgn, TRUE);
+}
+
+void MainControlDialog::setFocusedField(HWND ctrl) {
+    if (focusedField == ctrl) return;
+    HWND old = focusedField;
+    focusedField = ctrl;
+    for (int i = 0; i < 4; i++) {
+        for (const FieldBox& fb : pageDecor[i].fields) {
+            if (fb.ctrl == old || fb.ctrl == focusedField) {
+                InvalidateRect(pageHwnd(i), &fb.rc, FALSE);
+            }
+        }
+    }
 }
 
 void MainControlDialog::layoutAll() {
@@ -371,21 +384,10 @@ void MainControlDialog::layoutAll() {
     }
 
     // ---- header card controls ----
-    SendMessage(comboBoxTableCode, CB_SETITEMHEIGHT, -1, S(23));
-    SendMessage(comboBoxTableCode, CB_SETITEMHEIGHT, 0, S(24));
-    SendMessage(comboBoxTableCode, CB_SETDROPPEDWIDTH, S(234), 0);
-    SendMessage(comboBoxInputType, CB_SETITEMHEIGHT, -1, S(23));
-    SendMessage(comboBoxInputType, CB_SETITEMHEIGHT, 0, S(24));
-    SendMessage(comboBoxInputType, CB_SETDROPPEDWIDTH, S(234), 0);
-
     auto placeCombo = [&](HWND combo, int yLogical) -> int {
         if (!combo) return S(30);
-        RECT r;
-        GetWindowRect(combo, &r);
-        int h = r.bottom - r.top;
-        if (h < S(28)) h = S(28);
-        SetWindowPos(combo, NULL, S(120), S(yLogical), S(234), h, SWP_NOZORDER | SWP_NOACTIVATE);
-        return h;
+        SetWindowPos(combo, NULL, S(120), S(yLogical), S(234), S(30), SWP_NOZORDER | SWP_NOACTIVATE);
+        return S(30);
     };
     const int ch1 = placeCombo(comboBoxTableCode, 28);
     const int ch2 = placeCombo(comboBoxInputType, 64);
@@ -634,9 +636,11 @@ void MainControlDialog::drawPage(HDC hdc, int pageIndex, const RECT& clip) {
             UIStyle::fillSolid(hdc, d, p.cardBorder);
         }
     }
-    for (const RECT& f : pageDecor[pageIndex].fields) {
+    for (const FieldBox& fb : pageDecor[pageIndex].fields) {
+        const RECT& f = fb.rc;
         if (f.bottom >= clip.top && f.top <= clip.bottom) {
-            UIStyle::fillRoundRect(hdc, f, S(8), p.editBg, p.controlBorder, 1.0f * px);
+            const bool focused = (fb.ctrl != NULL && fb.ctrl == focusedField && IsWindowEnabled(fb.ctrl));
+            UIStyle::fillRoundRect(hdc, f, S(8), p.editBg, focused ? p.accent : p.controlBorder, focused ? 1.5f * px : 1.0f * px);
         }
     }
     if (pageIndex == 1) {
@@ -811,6 +815,12 @@ INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
                     OpenKeyManager::_lastKeyCode = 0;
                     this->onCharacter((HWND)lParam, _lastKeyCode);
                 }
+            }
+            else if (HIWORD(wParam) == EN_SETFOCUS || HIWORD(wParam) == LBN_SETFOCUS) {
+                setFocusedField((HWND)lParam);
+            }
+            else if (HIWORD(wParam) == EN_KILLFOCUS || HIWORD(wParam) == LBN_KILLFOCUS) {
+                if (focusedField == (HWND)lParam) setFocusedField(NULL);
             }
             break;
         }

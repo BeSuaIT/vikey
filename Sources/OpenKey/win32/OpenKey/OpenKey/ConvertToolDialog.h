@@ -20,6 +20,7 @@ private:
 		checkConvertClipboard, checkCtrl, checkAlt, checkWin, checkShift, checkKey;
 	HWND comboboxSource, comboboxDest;
 	RECT rcKeyField = { 0, 0, 0, 0 };
+	bool keyFocused = false;
 private:
 	void layout();
 	static HWND findChild(HWND parent, const wchar_t* cls, const wchar_t* textPrefix);

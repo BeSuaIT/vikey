@@ -16,9 +16,13 @@ redistribute your new version, it MUST be open source.
 
 class MainControlDialog : public BaseDialog {
 private:
+	struct FieldBox {
+		RECT rc;
+		HWND ctrl;
+	};
 	struct PageDecor {
-		std::vector<RECT> dividers; // separator lines, page pixel coords
-		std::vector<RECT> fields;   // rounded input frames (edit / list), page pixel coords
+		std::vector<RECT> dividers;   // separator lines, page pixel coords
+		std::vector<FieldBox> fields; // rounded input frames (edit / list), page pixel coords
 	};
 	HWND hTabPage1, hTabPage2, hTabPage3, hTabPage4;
 	int currentTab = 0;
@@ -30,6 +34,7 @@ private:
 	RECT rcContentCard = { 0, 0, 0, 0 };
 	RECT tabRects[4] = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } };
 	PageDecor pageDecor[4];
+	HWND focusedField = NULL;
 	HWND comboBoxInputType;
 	HWND comboBoxTableCode;
 	//"Phím tắt" tab: language switch hotkey
@@ -63,6 +68,7 @@ private:
 	void layoutExcludePage();
 	void moveCtrl(HWND ctrl, int x, int y, int w, int h);
 	void placeField(int pageIndex, HWND ctrl, int x, int y, int w, int h);
+	void setFocusedField(HWND ctrl);
 	HWND findStatic(HWND page, const LPCWSTR textPrefix);
 	void selectTab(int index);
 	int hitTestTab(int x, int y) const;

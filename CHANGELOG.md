@@ -7,6 +7,8 @@
 - Cửa sổ chính bố trí theo pixel tự tính theo DPI, căn lề và khoảng cách đều nhau; phần đầu gọn hơn, liên kết GitHub ở chân trang.
 - Hộp thoại Giới thiệu được vẽ lại (thẻ bo góc, liên kết bấm được); hộp thoại Gõ tắt và Công cụ chuyển mã dùng chung phong cách và hỗ trợ chế độ tối.
 - Chuyển đổi sáng/tối áp dụng ngay cho toàn bộ cửa sổ; các hộp thoại phụ cũng theo chế độ tối.
+- Thay combobox mặc định bằng điều khiển dropdown tự vẽ: ô chọn bo góc, mũi tên nét mảnh, menu xổ xuống bo góc đồng bộ ở cả chế độ sáng/tối, có trạng thái hover, dấu tích mục đang chọn, hỗ trợ bàn phím và cuộn chuột.
+- Các ô nhập liệu (phím tắt, gõ tắt, chuyển mã...) được bo góc và đổi viền accent khi focus; danh sách gõ tắt, danh sách loại trừ cũng dùng khung bo góc thống nhất.
 
 ### Sửa lỗi
 - Khôi phục hộp thoại "Thiết lập gõ tắt" và "Công cụ chuyển mã" bị thiếu trong bản 2.2.0 (bấm nút không mở được).

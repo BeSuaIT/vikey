@@ -19,6 +19,8 @@ private:
 	HWND listMacro;
 	HWND hMacroName, hMacroContent;
 	HWND hAddButton, hAutoCaps;
+	RECT rcNameField = { 0, 0, 0, 0 }, rcContentField = { 0, 0, 0, 0 }, rcListField = { 0, 0, 0, 0 };
+	HWND focusedEdit = NULL;
 	vector<vector<Uint32>> keys;
 	vector<string> macroText;
 	vector<string> macroContent;
@@ -42,5 +44,6 @@ private:
 
 	void onCheckboxClicked(const HWND& hWnd);
 	void applyTheme();
+	void wrapField(HWND ctrl, RECT& field, int radius);
 };
 
