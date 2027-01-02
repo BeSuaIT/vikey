@@ -2,7 +2,7 @@
 
 Bộ gõ tiếng Việt nguồn mở cho **Windows** và **macOS** — bản fork cá nhân của [OpenKey](https://github.com/tuyenvm/OpenKey) (tác giả gốc: Mai Vũ Tuyên), phát hành theo giấy phép GPLv3.
 
-> Bản 2.4.0 đổi tên file thực thi sang **ViKey**, bổ sung **English Interface** (chuyển toàn bộ giao diện sang tiếng Anh) và cập nhật bố cục tab Hệ thống.
+> Bản 2.5.0 hoàn thiện **Tùy chỉnh Tray icon** (vẽ trực tiếp chữ V/E theo màu đã chọn, không thêm khung) và làm mới giao diện **Thiết lập gõ tắt** cho đồng bộ với các hộp thoại khác; sửa kiểm tra phiên bản để nhận đúng bản vá.
 
 ## Tính năng
 
@@ -11,6 +11,12 @@ Bộ gõ tiếng Việt nguồn mở cho **Windows** và **macOS** — bản for
 - Gõ tắt (Macro), công cụ chuyển mã, tự ghi nhớ bảng mã / chế độ gõ theo ứng dụng.
 - Kiểm tra chính tả, khôi phục phím với từ sai, gõ nhanh (Quick Telex), phím tắt chuyển Việt/Anh.
 - Tự khởi động cùng hệ điều hành, chạy với quyền Admin (Windows), nhiều người dùng macOS.
+
+## Có gì mới trong ViKey 2.5.0
+
+- **Tùy chỉnh Tray icon**: biểu tượng V / E được vẽ đúng dáng chữ đậm như icon mặc định, nền trong suốt (không còn khung nền / viền bo quanh chữ). Hộp thoại rút gọn còn một lựa chọn **Màu biểu tượng** cho mỗi chữ E / V, xem trước ngay trên nền hộp thoại.
+- **Thiết lập gõ tắt**: làm lại bố cục theo pixel đồng bộ với các hộp thoại khác — ô nhập và khung danh sách bo góc, không còn viền đôi; danh sách gõ tắt tự vẽ hai cột (Từ gõ tắt / Nội dung đầy đủ) có dòng phân cách, màu nền/viền theo chủ đề sáng & tối; nút + Thêm / - Xóa thẳng hàng với ô nhập.
+- Kiểm tra cập nhật so sánh theo số phiên bản (major.minor.patch) nên các bản vá nhỏ cũng được phát hiện.
 
 ## Có gì mới trong ViKey 2.4.0
 

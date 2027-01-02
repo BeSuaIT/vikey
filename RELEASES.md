@@ -1,5 +1,17 @@
 # ViKey Releases
 
+## v2.5.0 — ViKey 2.5.0 – Tray icon dạng chữ & giao diện gõ tắt đồng bộ
+
+**Ngày phát hành:** 02/01/2027 · **Tag:** `v2.5.0`
+
+### Sửa lỗi & cải thiện
+- **Tùy chỉnh Tray icon**: biểu tượng V / E được vẽ đúng dáng chữ đậm như `StatusViet.ico` / `StatusEng.ico` mặc định, nền trong suốt, tô theo màu người dùng chọn — không còn khung nền / viền bo quanh chữ. Hộp thoại rút gọn còn một lựa chọn **Màu biểu tượng** cho mỗi chữ E / V; màu mặc định là đỏ san hô cho V và xanh dương cho E (giống icon gốc), vẫn tương thích giá trị màu đã lưu của bản cũ.
+- **Thiết lập gõ tắt**: làm lại bố cục theo pixel, đồng bộ với các hộp thoại khác — ô nhập và danh sách bo góc, bỏ viền đôi; danh sách gõ tắt chuyển sang owner-draw hai cột (Từ gõ tắt / Nội dung đầy đủ) có dòng phân cách và màu theo chủ đề sáng/tối; nút + Thêm / - Xóa thẳng hàng với ô nhập; bố cục chuẩn cả tiếng Việt lẫn tiếng Anh.
+- **Kiểm tra cập nhật**: so sánh theo số phiên bản major.minor.patch thay vì mã cũ, các bản vá nhỏ được phát hiện đúng.
+- Ảnh chụp trong `store/screenshots/` được cập nhật (Tùy chỉnh Tray icon & Thiết lập gõ tắt, thêm ảnh gõ tắt tiếng Việt).
+
+**Bản đính kèm:** `ViKey-2.5.0-Windows-x64.zip`, `ViKey-2.5.0-Windows-x86.zip` (bên trong là `ViKey64.exe` hoặc `ViKey32.exe` và `ViKeyUpdate.exe`). macOS hiện build từ mã nguồn bằng Xcode.
+
 ## v2.4.0 — ViKey 2.4.0 – Tên file ViKey & English Interface
 
 **Ngày phát hành:** 02/01/2027 · **Tag:** `v2.4.0`

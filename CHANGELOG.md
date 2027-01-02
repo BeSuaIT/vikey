@@ -1,5 +1,14 @@
 # ViKey Change Log (kế thừa OpenKey)
 
+## ViKey 2.5.0 (02/01/2027)
+
+### Sửa lỗi & cải thiện
+- **Tùy chỉnh Tray icon**: `TrayIconPainter` lấy alpha mask của `StatusViet.ico` / `StatusEng.ico` rồi tô lại theo màu người dùng chọn (không còn vẽ khung nền + viền + chữ). Icon tray dùng kích thước `SM_CXSMICON`. Màu mặc định mới: V `RGB(246,103,103)`, E `RGB(47,176,220)` (giống icon gốc); giá trị cũ trong Registry/`ViKey.ini` vẫn được đọc (ưu tiên màu viền cũ nếu có).
+- **Hộp thoại Tùy chỉnh Tray icon**: rút gọn còn 2 lựa chọn màu (E / V) + nhãn "Màu biểu tượng"; bỏ 4 checkbox Màu tô / Màu viền; xem trước chữ trực tiếp trên nền hộp thoại; cập nhật chuỗi tiếng Anh (`Icon color`, `E icon color`, `V icon color`).
+- **Thiết lập gõ tắt**: viết lại `MacroDialog` theo bố cục pixel (660×470) giống các hộp thoại khác; sửa `wrapField` thiếu `SWP_FRAMECHANGED` gây viền đôi quanh ô nhập/danh sách; thay `SysListView32` bằng `ListBox` owner-draw 2 cột (Từ gõ tắt / Nội dung đầy đủ) với dòng phân cách, màu theo theme, highlight dòng chọn; nút + Thêm / - Xóa / Nạp / Xuất / checkbox thẳng hàng; bỏ phần cột ListView cũ.
+- **Kiểm tra cập nhật**: `OpenKeyManager::checkUpdate` so sánh phiên bản dạng `major.minor.patch` rồi mới fallback về `versionCode`.
+- Cập nhật ảnh `store/screenshots/`, README, RELEASES, CHANGELOG; bump 2.5.0 (mã Windows 132352) để bản 2.4.0 nhận được cập nhật.
+
 ## ViKey 2.4.0 (02/01/2027)
 
 ### Có gì mới
