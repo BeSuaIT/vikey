@@ -1,5 +1,21 @@
 # ViKey Releases
 
+## v2.4.0 — ViKey 2.4.0 – Tên file ViKey & English Interface
+
+**Ngày phát hành:** 02/01/2027 · **Tag:** `v2.4.0`
+
+### Có gì mới
+- **Đổi tên file thực thi**: `ViKey64.exe`, `ViKey32.exe` (bản 64-bit / 32-bit) và `ViKeyUpdate.exe` thay cho các file `OpenKey…` trước đây. Khi cập nhật từ bản cũ, file cũ được thay thế; dữ liệu trong Registry (`HKCU\Software\TuyenMai\OpenKey`), `ViKey.ini`, gõ tắt và Trường hợp đặc biệt vẫn giữ nguyên.
+- **English Interface**: thêm tùy chọn **Giao diện tiếng Anh / English Interface** trong tab **Hệ thống**. Bật lên là toàn bộ giao diện chuyển sang tiếng Anh ngay lập tức: cửa sổ chính, các tab, tooltip, hộp thoại Trường hợp đặc biệt / Tùy chỉnh Tray icon / Gõ tắt / Công cụ chuyển mã / Giới thiệu, menu khay hệ thống và các thông báo. Tắt lại trở về tiếng Việt. Thiết lập được lưu vào Registry (`vEnglishInterface`) và `ViKey.ini`.
+- **Tab Hệ thống**: bố cục lại 2 cột cân đối — cột trái 6 mục (thêm "Giao diện tiếng Anh") cùng hàng "Chế độ màu", cột phải 6 mục cùng hàng "Trường hợp đặc biệt".
+- **Khởi động cùng Windows**: giá trị Run và tác vụ Task Scheduler đổi tên thành `ViKey` (tự dọn mục `OpenKey` cũ); shortcut Desktop mới là `ViKey.lnk`.
+- **Cập nhật tự động**: `ViKeyUpdate.exe` kiểm tra `version.json` của `BeSuaIT/vikey`, tải gói `ViKey-<phiên bản>-Windows-x64/x86.zip` và thay file `ViKey64.exe`/`ViKey32.exe`.
+- Ảnh chụp giao diện trong `store/screenshots/` được cập nhật (tiếng Việt & tiếng Anh, sáng & tối).
+
+**Bản đính kèm:** `ViKey-2.4.0-Windows-x64.zip`, `ViKey-2.4.0-Windows-x86.zip` (bên trong là `ViKey64.exe` hoặc `ViKey32.exe` và `ViKeyUpdate.exe`). macOS hiện build từ mã nguồn bằng Xcode.
+
+> Ghi chú tương thích: tên file thực thi đổi từ `OpenKey64.exe`/`OpenKey32.exe` sang `ViKey64.exe`/`ViKey32.exe`. Khoá Registry và tên giá trị cấu hình vẫn giữ `OpenKey` để không mất cài đặt cũ. Nếu bạn từng ghim file cũ vào taskbar hoặc tạo shortcut thủ công, hãy trỏ lại tới `ViKey64.exe`.
+
 ## v2.3.0 — ViKey 2.3.0 – Giao diện đồng bộ, Trường hợp đặc biệt, bảng mã mở rộng & ViKey.ini
 
 **Ngày phát hành:** 01/01/2027 · **Tag:** `v2.3.0`

@@ -2,7 +2,7 @@
 
 Bộ gõ tiếng Việt nguồn mở cho **Windows** và **macOS** — bản fork cá nhân của [OpenKey](https://github.com/tuyenvm/OpenKey) (tác giả gốc: Mai Vũ Tuyên), phát hành theo giấy phép GPLv3.
 
-> Bản 2.3.0 làm lại giao diện Windows đồng bộ (sáng/tối), bổ sung **Trường hợp đặc biệt**, mở rộng bảng mã / kiểu gõ, tùy chỉnh tray icon và file cấu hình **ViKey.ini** cạnh file chạy.
+> Bản 2.4.0 đổi tên file thực thi sang **ViKey**, bổ sung **English Interface** (chuyển toàn bộ giao diện sang tiếng Anh) và cập nhật bố cục tab Hệ thống.
 
 ## Tính năng
 
@@ -11,6 +11,13 @@ Bộ gõ tiếng Việt nguồn mở cho **Windows** và **macOS** — bản for
 - Gõ tắt (Macro), công cụ chuyển mã, tự ghi nhớ bảng mã / chế độ gõ theo ứng dụng.
 - Kiểm tra chính tả, khôi phục phím với từ sai, gõ nhanh (Quick Telex), phím tắt chuyển Việt/Anh.
 - Tự khởi động cùng hệ điều hành, chạy với quyền Admin (Windows), nhiều người dùng macOS.
+
+## Có gì mới trong ViKey 2.4.0
+
+- **Tên file ViKey**: file chạy đổi thành `ViKey64.exe`, `ViKey32.exe`, `ViKeyUpdate.exe` (trước đây là `OpenKey64.exe`, `OpenKey32.exe`, `OpenKeyUpdate.exe`). Cấu hình Registry cũ, `ViKey.ini` và dữ liệu gõ tắt / Trường hợp đặc biệt vẫn được giữ nguyên; shortcut Desktop mới có tên `ViKey.lnk`.
+- **English Interface**: tùy chọn mới trong tab **Hệ thống** — bật lên là toàn bộ giao diện (bảng điều khiển, hộp thoại phụ, tooltip, menu tray, thông báo) chuyển sang tiếng Anh ngay lập tức; lưu trong Registry (`vEnglishInterface`) và `ViKey.ini`.
+- **Tab Hệ thống**: sắp xếp lại 2 cột cân đối (6 mục cột trái + Chế độ màu, 6 mục cột phải).
+- Cập nhật ảnh chụp giao diện trong `store/screenshots/` (tiếng Việt & tiếng Anh, sáng & tối).
 
 ## Có gì mới trong ViKey 2.3.0
 
@@ -42,10 +49,10 @@ Xem chi tiết tại [RELEASES.md](RELEASES.md) và [CHANGELOG.md](CHANGELOG.md)
 ## Tải về & cài đặt
 
 - **Releases:** https://github.com/BeSuaIT/vikey/releases
-- **Windows:** tải file zip trong mục Releases, giải nén và chạy `OpenKey64.exe` (hoặc `OpenKey32.exe` cho Windows 32-bit). Giữ `OpenKeyUpdate.exe` cạnh file chạy nếu muốn dùng tính năng cập nhật.
+- **Windows:** tải file zip trong mục Releases, giải nén và chạy `ViKey64.exe` (hoặc `ViKey32.exe` cho Windows 32-bit). Giữ `ViKeyUpdate.exe` cạnh file chạy nếu muốn dùng tính năng cập nhật.
 - **macOS:** cần tự build từ mã nguồn bằng Xcode (`Sources/OpenKey/macOS/OpenKey.xcodeproj`) vì bản release hiện chỉ đóng gói sẵn cho Windows.
 
-Lưu ý: tên file thực thi, khoá Registry và mã định danh nội bộ vẫn giữ là `OpenKey…` để tương thích với cấu hình sẵn có; tên hiển thị sản phẩm là **ViKey**.
+Lưu ý: tên file thực thi là `ViKey…`; khoá Registry (`HKCU\Software\TuyenMai\OpenKey`), tên giá trị cấu hình và mã định danh nội bộ vẫn giữ `OpenKey` để tương thích với cấu hình sẵn có; tên hiển thị sản phẩm là **ViKey**.
 
 ## Build & kiểm thử
 

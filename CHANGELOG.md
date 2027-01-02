@@ -1,5 +1,20 @@
 # ViKey Change Log (kế thừa OpenKey)
 
+## ViKey 2.4.0 (02/01/2027)
+
+### Có gì mới
+- **Đổi tên file thực thi**: `ViKey64.exe`, `ViKey32.exe`, `ViKeyUpdate.exe` thay cho `OpenKey64.exe`, `OpenKey32.exe`, `OpenKeyUpdate.exe` (ProjectName/TargetName trong `OpenKey.vcxproj`, `OpenKeyUpdate.vcxproj`); cập nhật thông tin phiên bản file (`InternalName`, `OriginalFilename`).
+- **English Interface**: thêm `vEnglishInterface` (mặc định 0) + module `I18n` (bảng dịch chuỗi giao diện Việt → Anh, dịch tooltip và nội dung điều khiển), checkbox **Giao diện tiếng Anh** trong tab Hệ thống. Bật/tắt áp dụng ngay cho cửa sổ chính, hộp thoại phụ, menu tray, thông báo, tiêu đề và tooltip; lưu vào Registry và `ViKey.ini`.
+- **Tab Hệ thống**: bố cục lại 2 cột (6 mục mỗi cột) với checkbox English Interface ở cột trái và hàng "Chế độ màu" / "Trường hợp đặc biệt" gọn hơn.
+- **Tray menu**: dịch toàn bộ mục menu, tooltip tray theo ngôn ngữ giao diện; "Bảng mã khác" giữ nguyên submenu.
+- **Khởi động cùng Windows**: Run value / scheduled task đổi tên thành `ViKey`; tự xoá giá trị/tác vụ `OpenKey` cũ khi đăng ký để tránh chạy trùng.
+- **Shortcut Desktop**: `ViKey.lnk` (mô tả "ViKey - Bộ gõ Tiếng Việt").
+- **Cập nhật**: `ViKeyUpdate.exe` trỏ về `BeSuaIT/vikey/main/version.json`, tải `ViKey-<version>-Windows-x64|x86.zip`, thay `ViKey64.exe`/`ViKey32.exe`; các nơi gọi update thử `ViKeyUpdate.exe` trước rồi mới đến `OpenKeyUpdate.exe` (tương thích bản cũ).
+- **Nhận diện ứng dụng của chính ViKey**: `isOwnExe` / `isOwnAppName` nhận cả tên mới `ViKey*` lẫn tên cũ `OpenKey*`; file tạm đổi thành `_ViKey.tempf` / `_ViKey.temp`.
+- **Tương thích**: giữ nguyên khoá Registry `HKCU\Software\TuyenMai\OpenKey`, tên giá trị, class cửa sổ, `ViKey.ini`; không đổi định dạng dữ liệu.
+- Cập nhật ảnh `store/screenshots/` cho bản 2.4.0 (thêm ảnh giao diện tiếng Anh).
+- Cập nhật README, RELEASES, CHANGELOG, `version.json` (2.4.0, mã 132096), phiên bản file 2.4.0.0; test `startup_cmd_test` cập nhật theo tên tác vụ `ViKey`.
+
 ## ViKey 2.3.0 (01/01/2027)
 
 ### Giao diện
