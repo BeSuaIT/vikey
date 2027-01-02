@@ -86,7 +86,9 @@ void MainControlDialog::initDialog() {
     HINSTANCE hIns = GetModuleHandleW(NULL);
     //dialog icon
     SET_DIALOG_ICON(IDI_APP_ICON);
-
+    // Compose the dialog (and its child pages/controls) off-screen so live
+    // language/theme changes are flipped atomically without visible flicker.
+    SetWindowLongPtr(hDlg, GWL_EXSTYLE, GetWindowLongPtr(hDlg, GWL_EXSTYLE) | WS_EX_COMPOSITED);
     //set title version
     TCHAR title[256];
     TCHAR titleBuffer[256];
@@ -292,7 +294,15 @@ void MainControlDialog::applyLanguage() {
         SetWindowText(hDlg, titleBuffer);
     }
     rebuildLanguageCombos();
-    localizeDialog(hDlg);
+    // Localize the main dialog and the visible page right away; the two hidden
+    // pages are translated lazily when first selected (keeps the switch fast).
+    localizeWindowOnly(hDlg);
+    for (int i = 0; i < 3; i++) pageStale[i] = true;
+    if (HWND cur = pageHwnd(currentTab)) {
+        localizeChildren(cur);
+        pageStale[currentTab] = false;
+    }
+    refreshAllTooltips();
     updateHotkeySummary();
     redrawAll();
 }
@@ -702,7 +712,10 @@ void MainControlDialog::drawPage(HDC hdc, int pageIndex, const RECT& clip) {
 }
 
 void MainControlDialog::redrawAll() {
-    RedrawWindow(hDlg, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+    // Asynchronous invalidation only: never force RDW_UPDATENOW here, so the
+    // click handler returns at once and Windows paints the whole dialog in a
+    // single composed frame (WS_EX_COMPOSITED) instead of a visible reload.
+    RedrawWindow(hDlg, NULL, NULL, RDW_INVALIDATE | RDW_NOERASE | RDW_ALLCHILDREN);
 }
 
 void MainControlDialog::selectTab(int index) {
@@ -710,7 +723,14 @@ void MainControlDialog::selectTab(int index) {
     if (index > 2) index = 2;
     currentTab = index;
     for (int i = 0; i < 3; i++) {
-        ShowWindow(pageHwnd(i), (i == index) ? SW_SHOW : SW_HIDE);
+        HWND page = pageHwnd(i);
+        if (i == index && pageStale[i] && page) {
+            // The interface language changed while this page was hidden.
+            localizeChildren(page);
+            pageStale[i] = false;
+            InvalidateRect(page, NULL, TRUE);
+        }
+        ShowWindow(page, (i == index) ? SW_SHOW : SW_HIDE);
     }
     if (HWND page = pageHwnd(index)) {
         InvalidateRect(page, NULL, TRUE);
@@ -1046,8 +1066,10 @@ void MainControlDialog::updateHotkeySummary() {
 }
 
 void MainControlDialog::onComboBoxSelected(const HWND& hCombobox, const int& comboboxId) {
+    bool trayDirty = false;
     if (hCombobox == comboBoxInputType) {
         APP_SET_DATA(vInputType, (int)SendMessage(hCombobox, CB_GETCURSEL, 0, 0));
+        trayDirty = true;
     }
     else if (hCombobox == comboBoxTableCode) {
         APP_SET_DATA(vCodeTable, (int)SendMessage(hCombobox, CB_GETCURSEL, 0, 0));
@@ -1055,6 +1077,7 @@ void MainControlDialog::onComboBoxSelected(const HWND& hCombobox, const int& com
             // remember the chosen code table as a special case of the last app
             rememberCodeForLastApp(vCodeTable);
         }
+        trayDirty = true;
     }
     else if (hCombobox == comboThemeMode) {
         const int idx = (int)SendMessage(hCombobox, CB_GETCURSEL, 0, 0);
@@ -1062,12 +1085,13 @@ void MainControlDialog::onComboBoxSelected(const HWND& hCombobox, const int& com
         APP_SET_DATA(vDarkMode, mode);
         applyTheme();
     }
-    SystemTrayHelper::updateData();
+    if (trayDirty) SystemTrayHelper::updateData();
     saveConfigFile();
 }
 
 void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
     int val = 0;
+    bool trayDirty = false;
     if (hWnd == checkCtrl) {
         val = (int)SendMessage(checkCtrl, BM_GETCHECK, 0, 0);
         vSwitchKeyStatus &= (~0x100);
@@ -1107,24 +1131,28 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
         convertToolHotKey &= (~0x100);
         convertToolHotKey |= val << 8;
         APP_SET_DATA(convertToolHotKey, convertToolHotKey);
+        trayDirty = true;
     }
     else if (hWnd == checkConvertAlt) {
         val = (int)SendMessage(checkConvertAlt, BM_GETCHECK, 0, 0);
         convertToolHotKey &= (~0x200);
         convertToolHotKey |= val << 9;
         APP_SET_DATA(convertToolHotKey, convertToolHotKey);
+        trayDirty = true;
     }
     else if (hWnd == checkConvertWin) {
         val = (int)SendMessage(checkConvertWin, BM_GETCHECK, 0, 0);
         convertToolHotKey &= (~0x400);
         convertToolHotKey |= val << 10;
         APP_SET_DATA(convertToolHotKey, convertToolHotKey);
+        trayDirty = true;
     }
     else if (hWnd == checkConvertShift) {
         val = (int)SendMessage(checkConvertShift, BM_GETCHECK, 0, 0);
         convertToolHotKey &= (~0x800);
         convertToolHotKey |= val << 11;
         APP_SET_DATA(convertToolHotKey, convertToolHotKey);
+        trayDirty = true;
     }
     else if (hWnd == checkVietnamese) {
         val = (int)SendMessage(checkVietnamese, BM_GETCHECK, 0, 0);
@@ -1133,6 +1161,7 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
             setAppInputMethodStatus(OpenKeyHelper::getFrontMostAppExecuteName(), vLanguage | (vCodeTable << 1));
             saveSmartSwitchKeyData();
         }
+        trayDirty = true;
     }
     else if (hWnd == checkEnglish) {
         val = (int)SendMessage(checkVietnamese, BM_GETCHECK, 0, 0);
@@ -1141,6 +1170,7 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
             setAppInputMethodStatus(OpenKeyHelper::getFrontMostAppExecuteName(), vLanguage | (vCodeTable << 1));
             saveSmartSwitchKeyData();
         }
+        trayDirty = true;
     }
     else if (hWnd == checkModernOrthorgraphy) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
@@ -1167,6 +1197,7 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
         EnableWindow(checkRestoreIfWrongSpelling, vCheckSpelling);
         EnableWindow(checkAllowZWJF, vCheckSpelling);
         EnableWindow(checkTempOffSpelling, vCheckSpelling);
+        trayDirty = true;
     }
     else if (hWnd == checkRestoreIfWrongSpelling) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
@@ -1187,6 +1218,7 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
     else if (hWnd == checkUseMacro) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
         APP_SET_DATA(vUseMacro, val ? 1 : 0);
+        trayDirty = true;
     }
     else if (hWnd == checkUseMacroInEnglish) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
@@ -1195,6 +1227,7 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
     else if (hWnd == checkModernIcon) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
         APP_SET_DATA(vUseGrayIcon, val ? 1 : 0);
+        trayDirty = true;
     }
     else if (hWnd == checkAllowZWJF) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
@@ -1223,9 +1256,9 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
     else if (hWnd == checkCreateDesktopShortcut) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
         APP_SET_DATA(vCreateDesktopShortcut, val ? 1 : 0);
-        //create desktop shortcut
-        if (val)
-            OpenKeyManager::createDesktopShortcut();
+        // create or remove the desktop shortcut together with the option state
+        // (done on a background worker so the click never blocks the UI)
+        OpenKeyManager::updateDesktopShortcut(val != 0);
     }
     else if (hWnd == checkRunAsAdmin) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
@@ -1265,8 +1298,9 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
         val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
         APP_SET_DATA(vEnglishInterface, val ? 1 : 0);
         applyLanguage();
+        trayDirty = true; // tray menu/tooltip language
     }
-    SystemTrayHelper::updateData();
+    if (trayDirty) SystemTrayHelper::updateData();
     saveConfigFile();
 }
 

@@ -27,6 +27,7 @@ private:
 	HWND hTabPage1, hTabPage2, hTabPage3;
 	int currentTab = 0;
 	int hoverTab = -1;
+	bool pageStale[3] = { false, false, false }; // page texts not yet relocalized
 	bool linkHover = false;
 	RECT linkRect = { 0, 0, 0, 0 };
 	RECT rcHeaderCard = { 0, 0, 0, 0 };

@@ -7,6 +7,7 @@ in both directions so an open dialog can switch language live.
 -----------------------------------------------------------*/
 #include "I18n.h"
 #include "BaseDialog.h"
+#include "UIStyle.h"
 #include <commctrl.h>
 
 struct TrEntry {
@@ -262,30 +263,58 @@ const wchar_t* localizeText(const wchar_t* text) {
 	return text;
 }
 
-static BOOL CALLBACK localizeChildProc(HWND child, LPARAM) {
+static void localizeButtonOrStatic(HWND child) {
 	wchar_t cls[32] = { 0 };
 	GetClassNameW(child, cls, 32);
+	const bool isButton = _wcsicmp(cls, L"Button") == 0;
+	const bool isStatic = _wcsicmp(cls, L"Static") == 0;
 	// Only controls with a built-in caption are translated. Edits, combo boxes
 	// (ViKeyDropdown), list views and user data are left untouched.
-	if (_wcsicmp(cls, L"Button") == 0 || _wcsicmp(cls, L"Static") == 0) {
-		wchar_t text[1024] = { 0 };
-		GetWindowTextW(child, text, 1023);
-		if (text[0]) {
-			const wchar_t* loc = localizeText(text);
-			if (loc != text) SetWindowTextW(child, loc);
-		}
+	if (!isButton && !isStatic) return;
+	wchar_t text[1024] = { 0 };
+	GetWindowTextW(child, text, 1023);
+	if (!text[0]) return;
+	if (isButton) {
+		// Skinned buttons are painted from UIStyle's caption cache, so there is
+		// no need for a slow per-control WM_SETTEXT round-trip. The native text
+		// stays the base Vietnamese label; map it to the current language.
+		const wchar_t* loc = vEnglishInterface ? localizeText(text) : text;
+		UIStyle::setControlText(child, loc);
+		return;
 	}
+	const wchar_t* loc = localizeText(text);
+	if (loc != text) SetWindowTextW(child, loc);
+}
+
+static BOOL CALLBACK localizeChildProc(HWND child, LPARAM) {
+	localizeButtonOrStatic(child);
 	return TRUE;
+}
+
+void localizeChildren(HWND parent) {
+	if (!parent) return;
+	for (HWND c = GetWindow(parent, GW_CHILD); c; c = GetWindow(c, GW_HWNDNEXT)) {
+		localizeButtonOrStatic(c);
+	}
+}
+
+static void localizeCaption(HWND hDlg) {
+	wchar_t caption[512] = { 0 };
+	GetWindowTextW(hDlg, caption, 511);
+	if (!caption[0]) return;
+	const wchar_t* loc = localizeText(caption);
+	if (loc != caption) SetWindowTextW(hDlg, loc);
+}
+
+void localizeWindowOnly(HWND hDlg) {
+	if (!hDlg) return;
+	localizeCaption(hDlg);
+	localizeChildren(hDlg);
 }
 
 void localizeDialog(HWND hDlg) {
 	if (!hDlg) return;
-	wchar_t caption[512] = { 0 };
-	GetWindowTextW(hDlg, caption, 511);
-	if (caption[0]) {
-		const wchar_t* loc = localizeText(caption);
-		if (loc != caption) SetWindowTextW(hDlg, loc);
-	}
+	localizeCaption(hDlg);
 	EnumChildWindows(hDlg, localizeChildProc, 0);
 	refreshAllTooltips();
 }

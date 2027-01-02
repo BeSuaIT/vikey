@@ -112,9 +112,18 @@ wstring OpenKeyHelper::getRegString(LPCTSTR key) {
 	return result;
 }
 
-// Run a command line without opening a console window and wait (bounded) for it
-// to finish, so consecutive register/unregister calls keep their order.
-static void runHiddenCommand(const wstring& commandLine, const bool& wait = true) {
+// Run a command line without opening a console window. The process is started
+// from a short-lived worker thread and never waited for, so the UI thread is
+// not blocked by CreateProcess or schtasks (toggling "Start with Windows" and
+// the start-up path stay instant). Commands that must stay ordered are chained
+// in a single cmd.exe invocation.
+struct HiddenCommandData {
+	wstring cmd;
+};
+
+static DWORD WINAPI hiddenCommandThread(LPVOID param) {
+	HiddenCommandData* data = (HiddenCommandData*)param;
+	if (!data) return 0;
 	STARTUPINFOW si;
 	ZeroMemory(&si, sizeof(si));
 	si.cb = sizeof(si);
@@ -122,14 +131,25 @@ static void runHiddenCommand(const wstring& commandLine, const bool& wait = true
 	si.wShowWindow = SW_HIDE;
 	PROCESS_INFORMATION pi;
 	ZeroMemory(&pi, sizeof(pi));
-	wstring cmd = commandLine; //CreateProcessW may modify the buffer
-	if (CreateProcessW(NULL, &cmd[0], NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) {
-		if (wait)
-			WaitForSingleObject(pi.hProcess, 5000);
+	if (CreateProcessW(NULL, &data->cmd[0], NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) {
 		CloseHandle(pi.hThread);
 		CloseHandle(pi.hProcess);
 	}
+	delete data;
+	return 0;
 }
+
+static void runHiddenCommand(const wstring& commandLine) {
+	HiddenCommandData* data = new HiddenCommandData();
+	data->cmd = commandLine;
+	HANDLE worker = CreateThread(NULL, 0, hiddenCommandThread, data, 0, NULL);
+	if (worker) CloseHandle(worker);
+	else delete data;
+}
+
+// Remove both the current and the legacy scheduled task names in the background.
+static const wchar_t* kDeleteStartupTasksCommand =
+	L"cmd.exe /c schtasks /delete /tn ViKey /f & schtasks /delete /tn OpenKey /f";
 
 // Value written to HKCU\...\CurrentVersion\Run. The path is quoted because the
 // Run value is parsed as a command line: an unquoted path containing spaces
@@ -169,13 +189,11 @@ void OpenKeyHelper::registerRunOnStartup(const int& val) {
 			}
 			// Do not start twice (old scheduled task from admin mode). Not waited:
 			// this runs on every start, the delete is just housekeeping.
-			runHiddenCommand(L"schtasks /delete /tn ViKey /f", false);
-			runHiddenCommand(L"schtasks /delete /tn OpenKey /f", false);
+			runHiddenCommand(kDeleteStartupTasksCommand);
 		}
 	} else {
 		deleteRunValue();
-		runHiddenCommand(L"schtasks /delete /tn ViKey /f");
-		runHiddenCommand(L"schtasks /delete /tn OpenKey /f");
+		runHiddenCommand(kDeleteStartupTasksCommand);
 	}
 }
 

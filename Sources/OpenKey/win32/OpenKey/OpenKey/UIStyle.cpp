@@ -305,6 +305,27 @@ static bool isPageChild(HWND hwnd) {
     return wcscmp(cls2, L"#32770") == 0;
 }
 
+// Text shown by skinned buttons. Live language switches store the translated
+// caption here instead of paying a WM_SETTEXT round-trip per control; the
+// native control text stays the original (Vietnamese) label.
+static std::map<HWND, std::wstring> g_textOverride;
+
+static void controlText(HWND hwnd, wchar_t* buf, int cap) {
+    auto it = g_textOverride.find(hwnd);
+    if (it != g_textOverride.end()) {
+        wcsncpy_s(buf, cap, it->second.c_str(), _TRUNCATE);
+        return;
+    }
+    GetWindowTextW(hwnd, buf, cap);
+}
+
+void setControlText(HWND ctrl, const wchar_t* text) {
+    if (!ctrl) return;
+    if (text && text[0]) g_textOverride[ctrl] = text;
+    else g_textOverride.erase(ctrl);
+    InvalidateRect(ctrl, NULL, FALSE);
+}
+
 static void paintCheckOrRadio(HWND hwnd, HDC hdc, int kind, const CtlState& st, bool onCard) {
     RECT rc;
     GetClientRect(hwnd, &rc);
@@ -312,7 +333,7 @@ static void paintCheckOrRadio(HWND hwnd, HDC hdc, int kind, const CtlState& st, 
     const bool enabled = IsWindowEnabled(hwnd) != FALSE;
     const bool focused = GetFocus() == hwnd;
     wchar_t text[512] = { 0 };
-    GetWindowTextW(hwnd, text, 511);
+    controlText(hwnd, text, 512);
 
     fillSolid(hdc, rc, onCard ? p.cardBg : p.windowBg);
 
@@ -380,7 +401,7 @@ static void paintGroupBox(HWND hwnd, HDC hdc, bool onCard) {
     fillSolid(hdc, rc, surface);
 
     wchar_t text[256] = { 0 };
-    GetWindowTextW(hwnd, text, 255);
+    controlText(hwnd, text, 256);
     const float px = (float)dpi() / 96.0f;
     const int splitY = scale(8);
     RECT frame = { rc.left + scale(1), rc.top + splitY, rc.right - scale(1), rc.bottom - scale(1) };
@@ -494,7 +515,7 @@ static void paintButton(HWND hwnd, HDC hdc, const CtlState& st, bool onCard) {
     const bool enabled = IsWindowEnabled(hwnd) != FALSE;
     const bool focused = GetFocus() == hwnd;
     wchar_t text[256] = { 0 };
-    GetWindowTextW(hwnd, text, 255);
+    controlText(hwnd, text, 256);
 
     fillSolid(hdc, rc, onCard ? p.cardBg : p.windowBg);
 
@@ -620,7 +641,12 @@ static LRESULT CALLBACK skinSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPA
     case WM_SETFOCUS:
     case WM_KILLFOCUS:
     case WM_ENABLE:
+        InvalidateRect(hwnd, NULL, FALSE);
+        break;
     case WM_SETTEXT:
+        // An explicit SetWindowText (e.g. "+ Sửa" in the Macro dialog) wins
+        // over any cached translated caption.
+        g_textOverride.erase(hwnd);
         InvalidateRect(hwnd, NULL, FALSE);
         break;
     case BM_SETCHECK:
@@ -631,6 +657,7 @@ static LRESULT CALLBACK skinSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPA
     }
     case WM_NCDESTROY:
         g_state.erase(hwnd);
+        g_textOverride.erase(hwnd);
         RemoveWindowSubclass(hwnd, skinSubclassProc, 1);
         break;
     default:

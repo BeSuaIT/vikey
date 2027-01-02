@@ -289,6 +289,9 @@ void SystemTrayHelper::createPopupMenu() {
 }
 
 static HICON g_customTrayIcon = NULL;
+static int g_customLang = -1;
+static int g_customSize = -1;
+static COLORREF g_customColor = 0xFFFFFFFF;
 
 static void loadTrayTip(int resId) {
 	LoadString(GetModuleHandle(0), resId, nid.szTip, 128);
@@ -307,12 +310,20 @@ static void loadTrayIcon() {
 		loadTrayTip(IDS_TRAY_TITLE);
 	}
 	if (vUseGrayIcon) {
-		// "Tùy chỉnh Tray icon": draw the V/E icon with the user's fill/border colours.
+		// "Tùy chỉnh Tray icon": draw the V/E glyph in the user's chosen colour.
 		const int traySize = GetSystemMetrics(SM_CXSMICON) > 0 ? GetSystemMetrics(SM_CXSMICON) : 32;
+		const COLORREF col = TrayIconPainter::color(vLanguage != 0);
+		if (g_customTrayIcon && g_customLang == (vLanguage ? 1 : 0) && g_customSize == traySize && g_customColor == col) {
+			nid.hIcon = g_customTrayIcon;
+			return;
+		}
 		HICON custom = TrayIconPainter::createIcon(vLanguage != 0, traySize);
 		if (custom) {
 			if (g_customTrayIcon) DestroyIcon(g_customTrayIcon);
 			g_customTrayIcon = custom;
+			g_customLang = vLanguage ? 1 : 0;
+			g_customSize = traySize;
+			g_customColor = col;
 			nid.hIcon = g_customTrayIcon;
 			return;
 		}

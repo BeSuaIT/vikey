@@ -20,6 +20,10 @@ void init();
 void skin(HWND ctrl);
 void skin(HWND ctrl, bool onCard);
 
+// Sets the caption painted for a skinned button without sending WM_SETTEXT
+// (fast live language switching); pass NULL/empty to fall back to native text.
+void setControlText(HWND ctrl, const wchar_t* text);
+
 // Applies the Segoe UI 9 font and the custom skin to every direct child of a
 // dialog (used by the secondary dialogs: About, Macro, Convert tool).
 void prepareDialog(HWND hDlg, bool onCard);

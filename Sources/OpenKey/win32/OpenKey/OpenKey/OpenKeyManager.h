@@ -26,4 +26,8 @@ public:
 	static bool checkUpdate(string& newVersion);
 
 	static void createDesktopShortcut();
+	static void removeDesktopShortcut();
+	// Queues the create/remove work on a background worker so toggling the
+	// option never blocks the UI thread (COM ShellLink start-up is slow).
+	static void updateDesktopShortcut(bool enable);
 };

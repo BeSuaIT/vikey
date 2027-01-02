@@ -123,6 +123,17 @@ bool OpenKeyManager::checkUpdate(string& newVersion) {
 	return newVersionCode > currentVersionCode;
 }
 
+static bool getDesktopDir(wchar_t* desktopPath, int count) {
+	if (desktopPath == NULL || count <= 0) return false;
+	desktopPath[0] = 0;
+	if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_DESKTOPDIRECTORY, NULL, 0, desktopPath)) && desktopPath[0] != 0) {
+		return true;
+	}
+	// Fallback for rare shells without a known desktop folder.
+	SHGetFolderPathW(NULL, CSIDL_DESKTOP, NULL, 0, desktopPath);
+	return desktopPath[0] != 0;
+}
+
 void OpenKeyManager::createDesktopShortcut() {
 	CoInitialize(NULL);
 	IShellLink* pShellLink = NULL;
@@ -140,12 +151,68 @@ void OpenKeyManager::createDesktopShortcut() {
 
 		if (SUCCEEDED(hres)) {
 			wchar_t desktopPath[MAX_PATH + 1];
-			wchar_t savePath[MAX_PATH + 10];
-			SHGetFolderPath(NULL, CSIDL_DESKTOP, NULL, 0, desktopPath);
-			wsprintf(savePath, _T("%s\\ViKey.lnk"), desktopPath);
-			hres = pPersistFile->Save(savePath, TRUE);
+			wchar_t savePath[MAX_PATH + 16];
+			if (getDesktopDir(desktopPath, MAX_PATH + 1)) {
+				// Remove the shortcut created by older builds under the old name.
+				wsprintfW(savePath, L"%s\\OpenKey.lnk", desktopPath);
+				DeleteFileW(savePath);
+				wsprintfW(savePath, L"%s\\ViKey.lnk", desktopPath);
+				pPersistFile->Save(savePath, TRUE);
+			}
 			pPersistFile->Release();
-			pShellLink->Release();
 		}
+		pShellLink->Release();
 	}
+}
+
+void OpenKeyManager::removeDesktopShortcut() {
+	wchar_t desktopPath[MAX_PATH + 1];
+	wchar_t savePath[MAX_PATH + 16];
+	if (!getDesktopDir(desktopPath, MAX_PATH + 1)) return;
+	wsprintfW(savePath, L"%s\\ViKey.lnk", desktopPath);
+	DeleteFileW(savePath);
+	// Also remove the legacy shortcut name used by older builds.
+	wsprintfW(savePath, L"%s\\OpenKey.lnk", desktopPath);
+	DeleteFileW(savePath);
+}
+
+namespace {
+	CRITICAL_SECTION g_shortcutCs;
+	bool g_shortcutInit = false;
+	HANDLE g_shortcutEvent = NULL;
+	std::vector<int> g_shortcutQueue;
+
+	DWORD WINAPI shortcutWorker(LPVOID) {
+		CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+		for (;;) {
+			WaitForSingleObject(g_shortcutEvent, INFINITE);
+			for (;;) {
+				int create = -1;
+				EnterCriticalSection(&g_shortcutCs);
+				if (!g_shortcutQueue.empty()) {
+					create = g_shortcutQueue.front();
+					g_shortcutQueue.erase(g_shortcutQueue.begin());
+				}
+				LeaveCriticalSection(&g_shortcutCs);
+				if (create < 0) break;
+				if (create) OpenKeyManager::createDesktopShortcut();
+				else OpenKeyManager::removeDesktopShortcut();
+			}
+		}
+		return 0;
+	}
+}
+
+void OpenKeyManager::updateDesktopShortcut(bool enable) {
+	if (!g_shortcutInit) {
+		InitializeCriticalSection(&g_shortcutCs);
+		g_shortcutEvent = CreateEventW(NULL, FALSE, FALSE, NULL);
+		HANDLE worker = CreateThread(NULL, 0, shortcutWorker, NULL, 0, NULL);
+		if (worker) CloseHandle(worker);
+		g_shortcutInit = true;
+	}
+	EnterCriticalSection(&g_shortcutCs);
+	g_shortcutQueue.push_back(enable ? 1 : 0);
+	LeaveCriticalSection(&g_shortcutCs);
+	SetEvent(g_shortcutEvent);
 }
