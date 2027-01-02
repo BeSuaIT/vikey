@@ -63,6 +63,7 @@ int vTrayIconVFillOn = 1;
 int vTrayIconVFillColor = RGB(255, 255, 255);
 int vTrayIconVBorderOn = 1;
 int vTrayIconVBorderColor = RGB(224, 38, 138);
+int vEnglishInterface = 0;      // 1 = English UI, 0 = Vietnamese UI
 //beta feature
 int vFixChromiumBrowser = 0; //new on version 2.0
 
@@ -80,7 +81,7 @@ void AppDelegate::checkUpdate() {
 	if (OpenKeyManager::checkUpdate(newVersion)) {
 		WCHAR msg[256];
 		wsprintf(msg,
-			TEXT("ViKey có phiên bản mới (%s), bạn có muốn cập nhật không?"),
+			tr(TEXT("ViKey có phiên bản mới (%s), bạn có muốn cập nhật không?")),
 			utf8ToWideString(newVersion).c_str());
 
 		int msgboxID = MessageBox(
@@ -93,7 +94,9 @@ void AppDelegate::checkUpdate() {
 			//Call OpenKeyUpdate
 			WCHAR path[MAX_PATH];
 			GetCurrentDirectory(MAX_PATH, path);
-			wsprintf(path, TEXT("%s\\OpenKeyUpdate.exe"), path);
+			wsprintf(path, TEXT("%s\\ViKeyUpdate.exe"), path);
+			if (GetFileAttributes(path) == INVALID_FILE_ATTRIBUTES)
+			    wsprintf(path, TEXT("%s\\OpenKeyUpdate.exe"), path);
 			ShellExecute(0, L"", path, 0, 0, SW_SHOWNORMAL);
 			AppDelegate::getInstance()->onOpenKeyExit();
 		}
@@ -320,7 +323,7 @@ void AppDelegate::onQuickConvert() {
 		if (!convertToolDontAlertWhenCompleted) {
 			TCHAR msg[256];
 			LoadString(hInstance, IDS_STRING_CONVERT_COMPLETED, msg, 256);
-			MessageBox(NULL, msg, _T("ViKey"), MB_OK);
+			MessageBox(NULL, tr(msg), _T("ViKey"), MB_OK);
 		}
 	}
 }

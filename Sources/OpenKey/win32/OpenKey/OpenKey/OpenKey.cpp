@@ -106,8 +106,12 @@ static bool _mechForced = false;
 static int _mechBeforeSpecial = -1;
 
 static bool isOwnAppName(const string& exeName) {
-	return exeName.empty() || _stricmp(exeName.c_str(), "OpenKey64.exe") == 0 ||
+	return exeName.empty() || _stricmp(exeName.c_str(), "ViKey64.exe") == 0 ||
+		_stricmp(exeName.c_str(), "ViKey32.exe") == 0 ||
+		_stricmp(exeName.c_str(), "ViKeyUpdate.exe") == 0 ||
+		_stricmp(exeName.c_str(), "OpenKey64.exe") == 0 ||
 		_stricmp(exeName.c_str(), "OpenKey32.exe") == 0 ||
+		_stricmp(exeName.c_str(), "OpenKeyUpdate.exe") == 0 ||
 		_stricmp(exeName.c_str(), "TheOpenKeyProject") == 0 ||
 		_stricmp(exeName.c_str(), "UnknownProgram") == 0;
 }
@@ -447,6 +451,7 @@ void OpenKeyInit() {
 	APP_GET_DATA(vTrayIconVFillColor, (int)RGB(255, 255, 255));
 	APP_GET_DATA(vTrayIconVBorderOn, 1);
 	APP_GET_DATA(vTrayIconVBorderColor, (int)RGB(224, 38, 138));
+	APP_GET_DATA(vEnglishInterface, 0);
 	loadSpecialCases();
 
 	//init convert tool

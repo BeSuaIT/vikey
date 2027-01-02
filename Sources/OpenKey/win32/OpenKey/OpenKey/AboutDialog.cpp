@@ -77,6 +77,7 @@ void AboutDialog::initDialog() {
 	UIStyle::skin(hCloseButton, true);
 	layout();
 	applyTheme();
+	localizeDialog(hDlg);
 }
 
 void AboutDialog::applyTheme() {
@@ -107,8 +108,8 @@ void AboutDialog::draw(HDC hdc, const RECT& clip) {
 	RECT titleRc = { SA(106), SA(30), SA(404), SA(70) };
 	UIStyle::drawText(mem, L"ViKey", titleRc, p.text, UIStyle::fontTitle(), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 	RECT subRc = { SA(108), SA(68), SA(404), SA(88) };
-	UIStyle::drawText(mem, L"Bộ gõ Tiếng Việt nguồn mở cho Windows", subRc, p.textSecondary, UIStyle::fontSubtitle(), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-	wstring ver = L"Phiên bản " + OpenKeyHelper::getVersionString();
+	UIStyle::drawText(mem, tr(L"Bộ gõ Tiếng Việt nguồn mở cho Windows"), subRc, p.textSecondary, UIStyle::fontSubtitle(), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+	wstring ver = tr(wstring(L"Phiên bản ")) + OpenKeyHelper::getVersionString();
 	RECT verRc = { SA(108), SA(90), SA(404), SA(108) };
 	UIStyle::drawText(mem, ver.c_str(), verRc, p.textSecondary, UIStyle::fontRegular(), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
@@ -118,7 +119,7 @@ void AboutDialog::draw(HDC hdc, const RECT& clip) {
 	HDC screen = GetDC(hDlg);
 	for (int i = 0; i < 3; i++) {
 		RECT lblRc = { SA(44), SA(kLinkY[i]), SA(140), SA(kLinkY[i] + 22) };
-		UIStyle::drawText(mem, kLinkLabels[i], lblRc, p.textSecondary, UIStyle::fontRegular(), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+		UIStyle::drawText(mem, tr(kLinkLabels[i]), lblRc, p.textSecondary, UIStyle::fontRegular(), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 		const bool hover = (hoverLink == i);
 		if (hover) {
 			UIStyle::fillRoundRect(mem, rcLinks[i], SA(6), p.hoverSoft, UIStyle::NO_COLOR);
@@ -236,7 +237,7 @@ void AboutDialog::onUpdateButton() {
 	if (OpenKeyManager::checkUpdate(newVersion)) {
 		WCHAR msg[256];
 		wsprintf(msg,
-			TEXT("ViKey có phiên bản mới (%s), bạn có muốn cập nhật không?"),
+			tr(TEXT("ViKey có phiên bản mới (%s), bạn có muốn cập nhật không?")),
 			utf8ToWideString(newVersion).c_str());
 
 		int msgboxID = MessageBox(
@@ -249,14 +250,16 @@ void AboutDialog::onUpdateButton() {
 			//Call OpenKeyUpdate
 			WCHAR path[MAX_PATH];
 			GetCurrentDirectory(MAX_PATH, path);
-			wsprintf(path, TEXT("%s\\OpenKeyUpdate.exe"), path);
+			wsprintf(path, TEXT("%s\\ViKeyUpdate.exe"), path);
+			if (GetFileAttributes(path) == INVALID_FILE_ATTRIBUTES)
+			    wsprintf(path, TEXT("%s\\OpenKeyUpdate.exe"), path);
 			ShellExecute(0, L"", path, 0, 0, SW_SHOWNORMAL);
 
 			AppDelegate::getInstance()->onOpenKeyExit();
 		}
 
 	} else {
-		MessageBox(hDlg, _T("Bạn đang dùng phiên bản mới nhất!"), _T("ViKey Update"), MB_OK);
+		MessageBox(hDlg, tr(_T("Bạn đang dùng phiên bản mới nhất!")), _T("ViKey Update"), MB_OK);
 	}
 	EnableWindow(hUpdateButton, true);
 }

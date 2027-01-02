@@ -127,8 +127,9 @@ void ConvertToolDialog::initDialog() {
 
 	vector<LPCTSTR>& tableCode = OpenKeyManager::getTableCode();
 	for (int i = 0; i < tableCode.size(); i++) {
-		SendMessage(comboboxSource, CB_ADDSTRING, i, reinterpret_cast<LPARAM>(tableCode[i]));
-		SendMessage(comboboxDest, CB_ADDSTRING, i, reinterpret_cast<LPARAM>(tableCode[i]));
+		wstring text = tr(wstring(tableCode[i]));
+		SendMessage(comboboxSource, CB_ADDSTRING, i, reinterpret_cast<LPARAM>(text.c_str()));
+		SendMessage(comboboxDest, CB_ADDSTRING, i, reinterpret_cast<LPARAM>(text.c_str()));
 	}
 
 	checkAllCaps = GetDlgItem(hDlg, IDC_CHECK_All_CAPS);
@@ -152,6 +153,7 @@ void ConvertToolDialog::initDialog() {
 
 	fillData();
 	applyTheme();
+	localizeDialog(hDlg);
 }
 
 static inline int CS(int v) { return UIStyle::scale(v); }

@@ -54,6 +54,7 @@ void TrayIconDialog::initDialog() {
 	layout();
 	syncControls();
 	applyTheme();
+	localizeDialog(hDlg);
 }
 
 void TrayIconDialog::layout() {
@@ -173,7 +174,7 @@ INT_PTR TrayIconDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lP
 		const float px = (float)UIStyle::dpi() / 96.0f;
 
 		const int frameX[2] = { 20, 250 };
-		static const wchar_t* captions[2] = { L"Biểu tượng E", L"Biểu tượng V" };
+		const wchar_t* captions[2] = { tr(L"Biểu tượng E"), tr(L"Biểu tượng V") };
 		for (int f = 0; f < 2; f++) {
 			const RECT frame = { S(frameX[f]), S(28), S(frameX[f] + 210), S(190) };
 			UIStyle::fillRoundRect(hdc, frame, S(8), UIStyle::NO_COLOR, p.cardBorder, 1.0f * px);

@@ -47,9 +47,9 @@ int main() {
 
 	// schtasks /tr:  /tr "\"C:\Program Files\OpenKey\OpenKey64.exe\""
 	expectEq(L"schtasks command (with spaces)", OpenKeyHelper::buildRunOnStartupTaskCommand(spaced),
-		L"schtasks /create /sc onlogon /tn OpenKey /rl highest /tr \"\\\"C:\\Program Files\\OpenKey\\OpenKey64.exe\\\"\" /f");
+		L"schtasks /create /sc onlogon /tn ViKey /rl highest /tr \"\\\"C:\\Program Files\\OpenKey\\OpenKey64.exe\\\"\" /f");
 	expectEq(L"schtasks command (no spaces)", OpenKeyHelper::buildRunOnStartupTaskCommand(plain),
-		L"schtasks /create /sc onlogon /tn OpenKey /rl highest /tr \"\\\"C:\\OpenKey\\OpenKey64.exe\\\"\" /f");
+		L"schtasks /create /sc onlogon /tn ViKey /rl highest /tr \"\\\"C:\\OpenKey\\OpenKey64.exe\\\"\" /f");
 
 	wprintf(L"\n%s\n", failures == 0 ? L"All startup registration tests passed." : L"Some tests FAILED.");
 	return failures == 0 ? 0 : 1;

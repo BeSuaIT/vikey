@@ -17,6 +17,9 @@ redistribute your new version, it MUST be open source.
 								if (hIcon) { \
 									SendMessage(hDlg, WM_SETICON, ICON_BIG, (LPARAM)hIcon); \
 								}
+// Re-applies the current interface language to every registered tooltip.
+void refreshAllTooltips();
+
 class BaseDialog {
 protected:
 	UINT resId;

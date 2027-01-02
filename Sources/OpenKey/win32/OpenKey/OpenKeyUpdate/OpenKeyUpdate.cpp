@@ -72,11 +72,11 @@ INT_PTR CALLBACK MainDialogProcess(HWND hDlg, UINT message, WPARAM wParam, LPARA
 }
 
 DWORD WINAPI UpdateThreadFunction(LPVOID lpParam) {
-	WCHAR path[MAX_PATH];
 	WCHAR currentDir[MAX_PATH];
 	GetCurrentDirectory(MAX_PATH, currentDir);
-	wsprintf(path, TEXT("%s\\_OpenKey.tempf"), currentDir);
-	HRESULT res = URLDownloadToFile(NULL, L"https://raw.githubusercontent.com/tuyenvm/OpenKey/master/version.json", path, 0, NULL);
+	WCHAR path[MAX_PATH];
+	wsprintf(path, TEXT("%s\\_ViKey.temp"), currentDir);
+	HRESULT res = URLDownloadToFile(NULL, L"https://raw.githubusercontent.com/BeSuaIT/vikey/main/version.json", path, 0, NULL);
 
 	wstring data;
 	if (res == S_OK) {
@@ -87,43 +87,64 @@ DWORD WINAPI UpdateThreadFunction(LPVOID lpParam) {
 		DeleteFile(path);
 		data = buffer.str();
 	} else {
-		MessageBox(hDlg, _T("Có lỗi trong quá trình cập nhật, vui lòng thử lại sau!"), _T("OpenKey Update"), MB_OK);
+		MessageBox(hDlg, _T("Không thể kiểm tra bản cập nhật. Vui lòng thử lại sau!"), _T("ViKey Update"), MB_OK);
 		ExitProcess(0);
 		return 0;
 	}
 
 	//simple parse
-	data = data.substr(data.find(L"latestWinVersion"));
-	data = data.substr(data.find(L"\"versionName\":"));
-	data = data.substr(14);
-	data = data.substr(data.find(L"\""));
-	data = data.substr(1);
+	size_t pos = data.find(L"latestWinVersion");
+	if (pos == wstring::npos) {
+		data = data.substr(data.find(L"latestVersion"));
+	} else {
+		data = data.substr(pos);
+	}
+	pos = data.find(L"\"versionName\":");
+	if (pos == wstring::npos) {
+		MessageBox(hDlg, _T("Không thể đọc thông tin phiên bản mới."), _T("ViKey Update"), MB_OK);
+		ExitProcess(0);
+		return 0;
+	}
+	data = data.substr(pos);
+	data = data.substr(data.find(L":") + 1);
+	data = data.substr(data.find(L"\"") + 1);
 	wstring versionName = data.substr(0, data.find(L"\""));
-	
-	//download zip file
-	WCHAR updateUrl[MAX_PATH];
-	wsprintf(updateUrl, TEXT("https://github.com/tuyenvm/OpenKey/releases/download/%s/OpenKey%s-Windows.zip"),
-		versionName.c_str(),
-		versionName.c_str());
-	wsprintf(path, TEXT("%s\\_OpenKeyUpdate.zip"), currentDir);
+
+#ifdef _WIN64
+	const wchar_t* arch = L"x64";
+	const wchar_t* mainExe = L"ViKey64.exe";
+#else
+	const wchar_t* arch = L"x86";
+	const wchar_t* mainExe = L"ViKey32.exe";
+#endif
+	WCHAR updateUrl[MAX_PATH * 2];
+	wsprintf(updateUrl, TEXT("https://github.com/BeSuaIT/vikey/releases/download/v%s/ViKey-%s-Windows-%s.zip"),
+		versionName.c_str(), versionName.c_str(), arch);
+	wsprintf(path, TEXT("%s\\_ViKeyUpdate.zip"), currentDir);
 	res = URLDownloadToFile(NULL, updateUrl, path, 0, NULL);
 
 	if (res == S_OK) {
-		//remove old file
+		//remove old main executables (new ViKey names and legacy OpenKey names)
+		DeleteFile(mainExe);
 		DeleteFile(L"OpenKey64.exe");
+		DeleteFile(L"OpenKey32.exe");
 		//extract zip file
-		WinExec("powershell.exe -NoP -NonI -Command \"Expand-Archive '.\\_OpenKeyUpdate.zip' '.\\_OpenKeyUpdate'\" ", SW_HIDE);
+		WinExec("powershell.exe -NoP -NonI -Command \"Expand-Archive '.\\_ViKeyUpdate.zip' '.\\_ViKeyUpdate' -Force\" ", SW_HIDE);
 		Sleep(5000);
-		MoveFile(L"_OpenKeyUpdate\\OpenKey64.exe", L"OpenKey64.exe");
+		WCHAR src[MAX_PATH];
+		wsprintf(src, TEXT("_ViKeyUpdate\\%s"), mainExe);
+		MoveFileEx(src, mainExe, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
 		DeleteFile(path);
-		DeleteFile(L"_OpenKeyUpdate\\OpenKeyUpdate.exe");
-		DeleteFile(L"_OpenKeyUpdate\\OpenKey64.exe");
-		DeleteFile(L"_OpenKeyUpdate\\OpenKey32.exe");
-		RemoveDirectory(L".\\_OpenKeyUpdate");
-		MessageBox(hDlg, _T("Bạn đã cập nhật OpenKey bản mới nhất thành công!"), _T("OpenKey Update"), MB_OK);
+		DeleteFile(L"_ViKeyUpdate\\ViKeyUpdate.exe");
+		DeleteFile(L"_ViKeyUpdate\\ViKey64.exe");
+		DeleteFile(L"_ViKeyUpdate\\ViKey32.exe");
+		DeleteFile(L"_ViKeyUpdate\\OpenKeyUpdate.exe");
+		DeleteFile(L"OpenKeyUpdate.exe");
+		RemoveDirectory(L".\\_ViKeyUpdate");
+		MessageBox(hDlg, _T("ViKey đã được cập nhật lên bản mới nhất!"), _T("ViKey Update"), MB_OK);
 		ExitProcess(0);
 	} else {
-		MessageBox(hDlg, _T("Có lỗi trong quá trình cập nhật, vui lòng thử lại sau!"), _T("OpenKey Update"), MB_OK);
+		MessageBox(hDlg, _T("Không thể tải bản cập nhật. Vui lòng thử lại sau!"), _T("ViKey Update"), MB_OK);
 		ExitProcess(0);
 	}
 	return 0;

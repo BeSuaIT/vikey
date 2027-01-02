@@ -55,6 +55,7 @@ private:
 		checkCheckNewVersion, checkSupportMetroApp, checkUseClipboard, checkModernIcon, checkFixChromium;
 	HWND checkAutoExclude;
 	HWND checkSpecialCases;
+	HWND checkEnglishInterface;
 	HWND checkRememberTableCode;
 	HWND comboThemeMode;
 	HWND btnSpecialCases;
@@ -85,6 +86,8 @@ private:
 	void updateHotkeySummary();
 	void updateSpecialDependents();
 	void applyTheme();
+	void applyLanguage();
+	void rebuildLanguageCombos();
 	void onUpdateButton();
 	void requestRestartAsAdmin();
 protected:

@@ -30,7 +30,10 @@ static std::wstring exeBaseName(const std::wstring& path) {
 }
 
 static bool isOwnExe(const std::wstring& exe) {
-	return _wcsicmp(exe.c_str(), L"OpenKey64.exe") == 0 ||
+	return _wcsicmp(exe.c_str(), L"ViKey64.exe") == 0 ||
+		_wcsicmp(exe.c_str(), L"ViKey32.exe") == 0 ||
+		_wcsicmp(exe.c_str(), L"ViKeyUpdate.exe") == 0 ||
+		_wcsicmp(exe.c_str(), L"OpenKey64.exe") == 0 ||
 		_wcsicmp(exe.c_str(), L"OpenKey32.exe") == 0 ||
 		_wcsicmp(exe.c_str(), L"OpenKeyUpdate.exe") == 0;
 }
@@ -339,10 +342,12 @@ void SpecialCasesDialog::onBrowse() {
 	OPENFILENAMEW ofn = { 0 };
 	ofn.lStructSize = sizeof(ofn);
 	ofn.hwndOwner = hDlg;
-	ofn.lpstrFilter = L"Ứng dụng (*.exe)\0*.exe\0Tất cả tệp (*.*)\0*.*\0";
+	ofn.lpstrFilter = vEnglishInterface
+		? L"Applications (*.exe)\0*.exe\0All files (*.*)\0*.*\0"
+		: L"Ứng dụng (*.exe)\0*.exe\0Tất cả tệp (*.*)\0*.*\0";
 	ofn.lpstrFile = file;
 	ofn.nMaxFile = MAX_PATH;
-	ofn.lpstrTitle = L"Chọn ứng dụng";
+	ofn.lpstrTitle = tr(L"Chọn ứng dụng");
 	ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER;
 	if (!GetOpenFileNameW(&ofn)) return;
 	const std::wstring exe = exeBaseName(file);
@@ -619,29 +624,31 @@ void SpecialCasesDialog::initDialog() {
 	UIStyle::prepareDialog(hDlg, false);
 
 	// language
-	SendMessageW(comboLang, CB_ADDSTRING, 0, (LPARAM)L"Mặc định");
-	SendMessageW(comboLang, CB_ADDSTRING, 0, (LPARAM)L"Luôn Tắt");
-	SendMessageW(comboLang, CB_ADDSTRING, 0, (LPARAM)L"Luôn Bật");
+	SendMessageW(comboLang, CB_ADDSTRING, 0, (LPARAM)tr(L"Mặc định"));
+	SendMessageW(comboLang, CB_ADDSTRING, 0, (LPARAM)tr(L"Luôn Tắt"));
+	SendMessageW(comboLang, CB_ADDSTRING, 0, (LPARAM)tr(L"Luôn Bật"));
 	// code table
-	SendMessageW(comboCode, CB_ADDSTRING, 0, (LPARAM)L"Mặc định");
+	SendMessageW(comboCode, CB_ADDSTRING, 0, (LPARAM)tr(L"Mặc định"));
 	{
 		vector<LPCTSTR>& codes = OpenKeyManager::getTableCode();
 		for (size_t i = 0; i < codes.size(); i++) {
-			SendMessageW(comboCode, CB_ADDSTRING, 0, (LPARAM)codes[i]);
+			wstring text = tr(wstring(codes[i]));
+			SendMessageW(comboCode, CB_ADDSTRING, 0, (LPARAM)text.c_str());
 		}
 	}
 	// input type
-	SendMessageW(comboInput, CB_ADDSTRING, 0, (LPARAM)L"Mặc định");
+	SendMessageW(comboInput, CB_ADDSTRING, 0, (LPARAM)tr(L"Mặc định"));
 	{
 		vector<LPCTSTR>& inputs = OpenKeyManager::getInputType();
 		for (size_t i = 0; i < inputs.size(); i++) {
-			SendMessageW(comboInput, CB_ADDSTRING, 0, (LPARAM)inputs[i]);
+			wstring text = tr(wstring(inputs[i]));
+			SendMessageW(comboInput, CB_ADDSTRING, 0, (LPARAM)text.c_str());
 		}
 	}
 	// mechanism
-	SendMessageW(comboMech, CB_ADDSTRING, 0, (LPARAM)L"Mặc định");
+	SendMessageW(comboMech, CB_ADDSTRING, 0, (LPARAM)tr(L"Mặc định"));
 	SendMessageW(comboMech, CB_ADDSTRING, 0, (LPARAM)L"Clipboard");
-	SendMessageW(comboMech, CB_ADDSTRING, 0, (LPARAM)L"Gửi phím");
+	SendMessageW(comboMech, CB_ADDSTRING, 0, (LPARAM)tr(L"Gửi phím"));
 	resetFields();
 	populateApps();
 
@@ -657,6 +664,7 @@ void SpecialCasesDialog::initDialog() {
 	layout();
 	refreshList();
 	applyTheme();
+	localizeDialog(hDlg);
 }
 
 void SpecialCasesDialog::layout() {
@@ -707,8 +715,14 @@ void SpecialCasesDialog::layout() {
 	mvText(L"Ứng dụng", 32, 186, 120, 18);
 	mvText(L"Tiếng Việt", 252, 186, 84, 18);
 	mvText(L"Bảng mã", 336, 186, 96, 18);
-	mvText(L"Kiểu gõ", 440, 186, 70, 18);
-	mvText(L"Cơ chế", 512, 186, 64, 18);
+	if (vEnglishInterface) {
+		// "Typing method" and "Mechanism" are wider than the Vietnamese labels
+		mvText(L"Kiểu gõ", 402, 186, 100, 18);
+		mvText(L"Cơ chế", 505, 186, 72, 18);
+	} else {
+		mvText(L"Kiểu gõ", 440, 186, 70, 18);
+		mvText(L"Cơ chế", 512, 186, 64, 18);
+	}
 
 	// table list box with rounded frame (child inset so the corners stay hidden)
 	rcListField = { S(24), S(206), S(576), S(436) };
@@ -923,8 +937,8 @@ INT_PTR SpecialCasesDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARA
 					DrawIconEx(hdc, rc.left + S(8), rc.top + ((rc.bottom - rc.top) - iconSize) / 2, icon, iconSize, iconSize, 0, NULL, DI_NORMAL);
 				}
 				const std::wstring name = displayForExe(exe);
-				RECT tr = { rc.left + S(28), rc.top, rc.left + S(220), rc.bottom };
-				UIStyle::drawText(hdc, name.c_str(), tr, p.text, UIStyle::fontRegular(),
+				RECT nameRc = { rc.left + S(28), rc.top, rc.left + S(220), rc.bottom };
+				UIStyle::drawText(hdc, name.c_str(), nameRc, p.text, UIStyle::fontRegular(),
 					DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
 
 				auto colText = [&](int colX, int colW, const wchar_t* txt, bool isDefault) {
@@ -933,35 +947,35 @@ INT_PTR SpecialCasesDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARA
 						DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
 				};
 				const int lang = sc ? sc->lang : -1;
-				const wchar_t* langTxt = lang == 0 ? L"Luôn Tắt" : (lang == 1 ? L"Luôn Bật" : L"Mặc định");
+				const wchar_t* langTxt = lang == 0 ? tr(L"Luôn Tắt") : (lang == 1 ? tr(L"Luôn Bật") : tr(L"Mặc định"));
 				colText(224, 80, langTxt, lang < 0);
 
-				std::wstring codeTxt = L"Mặc định";
+				std::wstring codeTxt = tr(L"Mặc định");
 				bool codeDef = true;
 				if (sc && sc->code >= 0) {
 					vector<LPCTSTR>& codes = OpenKeyManager::getTableCode();
 					if (sc->code < (int)codes.size()) {
-						codeTxt = codes[sc->code];
+						codeTxt = tr(wstring(codes[sc->code]));
 						codeDef = false;
 					}
 				}
 				colText(308, 100, codeTxt.c_str(), codeDef);
 
-				std::wstring inputTxt = L"Mặc định";
+				std::wstring inputTxt = tr(L"Mặc định");
 				bool inputDef = true;
 				if (sc && sc->input >= 0) {
 					vector<LPCTSTR>& inputs = OpenKeyManager::getInputType();
 					if (sc->input < (int)inputs.size()) {
-						inputTxt = inputs[sc->input];
+						inputTxt = tr(wstring(inputs[sc->input]));
 						inputDef = false;
 					}
 				}
 				colText(412, 68, inputTxt.c_str(), inputDef);
 
-				const wchar_t* mechTxt = L"Mặc định";
+				const wchar_t* mechTxt = tr(L"Mặc định");
 				bool mechDef = true;
 				if (sc && sc->mech == 0) { mechTxt = L"Clipboard"; mechDef = false; }
-				else if (sc && sc->mech == 1) { mechTxt = L"Gửi phím"; mechDef = false; }
+				else if (sc && sc->mech == 1) { mechTxt = tr(L"Gửi phím"); mechDef = false; }
 				colText(484, 58, mechTxt, mechDef);
 			}
 			return TRUE;

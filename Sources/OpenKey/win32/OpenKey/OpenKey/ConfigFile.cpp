@@ -101,6 +101,7 @@ static std::vector<IntSetting> intSettings() {
 		{ "vTrayIconVFillColor", &vTrayIconVFillColor },
 		{ "vTrayIconVBorderOn", &vTrayIconVBorderOn },
 		{ "vTrayIconVBorderColor", &vTrayIconVBorderColor },
+		{ "vEnglishInterface", &vEnglishInterface },
 		{ "convertToolHotKey", &convertToolHotKey },
 	};
 }

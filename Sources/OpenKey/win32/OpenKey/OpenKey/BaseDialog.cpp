@@ -12,7 +12,37 @@ You can fork, modify, improve this program. If you
 redistribute your new version, it MUST be open source.
 -----------------------------------------------------------*/
 #include "BaseDialog.h"
+#include "I18n.h"
+#include <commctrl.h>
+#include <vector>
 static TCHAR tooltipBuff[1024];
+
+struct TipRecord {
+	HWND tip;
+	HWND control;
+	HWND owner;
+	std::wstring viText;
+};
+static std::vector<TipRecord> g_tooltips;
+
+void refreshAllTooltips() {
+	for (size_t i = 0; i < g_tooltips.size();) {
+		const TipRecord& rec = g_tooltips[i];
+		if (!IsWindow(rec.tip) || !IsWindow(rec.control)) {
+			g_tooltips.erase(g_tooltips.begin() + i);
+			continue;
+		}
+		std::wstring shown = tr(rec.viText);
+		TOOLINFOW toolInfo = { 0 };
+		toolInfo.cbSize = sizeof(toolInfo);
+		toolInfo.hwnd = rec.owner;
+		toolInfo.uFlags = TTF_IDISHWND;
+		toolInfo.uId = (UINT_PTR)rec.control;
+		toolInfo.lpszText = (LPWSTR)shown.c_str();
+		SendMessageW(rec.tip, TTM_UPDATETIPTEXTW, 0, (LPARAM)&toolInfo);
+		++i;
+	}
+}
 
 static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam) {
 	if (uMsg == WM_INITDIALOG) {
@@ -47,16 +77,23 @@ void BaseDialog::createToolTip(const HWND& control, LPCTSTR toolTipString) {
 	if (!tip)
 		return;
 
+	std::wstring shown = tr(toolTipString);
 	TOOLINFO toolInfo = { 0 };
 	toolInfo.cbSize = sizeof(toolInfo);
 	toolInfo.hwnd = hDlg;
 	toolInfo.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
 	toolInfo.uId = (UINT_PTR)control;
-	toolInfo.lpszText = (LPTSTR)toolTipString;
+	toolInfo.lpszText = (LPTSTR)shown.c_str();
 	if (!SendMessage(tip, TTM_ADDTOOL, 0, (LPARAM)&toolInfo)) {
 		
 	}
 	SendMessage(tip, TTM_SETMAXTIPWIDTH, 0, 300);
+	TipRecord rec;
+	rec.tip = tip;
+	rec.control = control;
+	rec.owner = hDlg;
+	rec.viText = toolTipString;
+	g_tooltips.push_back(rec);
 }
 
 void BaseDialog::createToolTip(const HWND& control, const UINT& stringResId) {

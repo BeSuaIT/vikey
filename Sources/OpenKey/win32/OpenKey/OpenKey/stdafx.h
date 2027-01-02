@@ -97,6 +97,7 @@ extern int vTrayIconVFillOn;
 extern int vTrayIconVFillColor;
 extern int vTrayIconVBorderOn;
 extern int vTrayIconVBorderColor;
+extern int vEnglishInterface;   // 1 = English UI, 0 = Vietnamese UI
 extern const string& getLastForegroundExe();
 extern void rememberCodeForLastApp(int code);
 extern string getSpecialCasesSerialized();
@@ -123,3 +124,5 @@ extern bool isExcludedApp(const string& exeName);
 extern bool addExcludedApp(const string& exeName);
 extern bool removeExcludedApp(const string& exeName);
 extern void onLanguageChangedForExcludedApps(const int& language);
+
+#include "I18n.h"

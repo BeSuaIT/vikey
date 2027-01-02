@@ -141,11 +141,12 @@ wstring OpenKeyHelper::buildRunOnStartupValue(const wstring& path) {
 // Command line for the elevated logon task. /tr needs the quoted path with the
 // inner quotes escaped: /tr "\"C:\Program Files\OpenKey\OpenKey64.exe\""
 wstring OpenKeyHelper::buildRunOnStartupTaskCommand(const wstring& path) {
-	return L"schtasks /create /sc onlogon /tn OpenKey /rl highest /tr \"\\\"" + path + L"\\\"\" /f";
+	return L"schtasks /create /sc onlogon /tn ViKey /rl highest /tr \"\\\"" + path + L"\\\"\" /f";
 }
 
 static void deleteRunValue() {
 	if (RegOpenKeyEx(HKEY_CURRENT_USER, _runOnStartupKeyPath, NULL, KEY_ALL_ACCESS, &hKey) == ERROR_SUCCESS) {
+		RegDeleteValue(hKey, _T("ViKey"));
 		RegDeleteValue(hKey, _T("OpenKey"));
 		RegCloseKey(hKey);
 	}
@@ -161,15 +162,19 @@ void OpenKeyHelper::registerRunOnStartup(const int& val) {
 		} else {
 			wstring value = buildRunOnStartupValue(path);
 			if (RegOpenKeyEx(HKEY_CURRENT_USER, _runOnStartupKeyPath, NULL, KEY_ALL_ACCESS, &hKey) == ERROR_SUCCESS) {
-				RegSetValueEx(hKey, _T("OpenKey"), 0, REG_SZ, (const BYTE*)value.c_str(), ((DWORD)value.size() + 1) * sizeof(TCHAR));
+				RegSetValueEx(hKey, _T("ViKey"), 0, REG_SZ, (const BYTE*)value.c_str(), ((DWORD)value.size() + 1) * sizeof(TCHAR));
+				// Remove the legacy value written by older OpenKey/ViKey builds.
+				RegDeleteValue(hKey, _T("OpenKey"));
 				RegCloseKey(hKey);
 			}
 			// Do not start twice (old scheduled task from admin mode). Not waited:
 			// this runs on every start, the delete is just housekeeping.
+			runHiddenCommand(L"schtasks /delete /tn ViKey /f", false);
 			runHiddenCommand(L"schtasks /delete /tn OpenKey /f", false);
 		}
 	} else {
 		deleteRunValue();
+		runHiddenCommand(L"schtasks /delete /tn ViKey /f");
 		runHiddenCommand(L"schtasks /delete /tn OpenKey /f");
 	}
 }
@@ -198,8 +203,12 @@ string& OpenKeyHelper::getFrontMostAppExecuteName() {
 		return _unknownProgram;
 	}
 	_exeName = _tcsrchr(_exePath, '\\') + 1;
-	if (wcscmp(_exeName, _T("OpenKey64.exe")) == 0 ||
+	if (wcscmp(_exeName, _T("ViKey64.exe")) == 0 ||
+		wcscmp(_exeName, _T("ViKey32.exe")) == 0 ||
+		wcscmp(_exeName, _T("ViKeyUpdate.exe")) == 0 ||
+		wcscmp(_exeName, _T("OpenKey64.exe")) == 0 ||
 		wcscmp(_exeName, _T("OpenKey32.exe")) == 0 || 
+		wcscmp(_exeName, _T("OpenKeyUpdate.exe")) == 0 ||
 		wcscmp(_exeName, _T("explorer.exe")) == 0) {
 		return _exeNameUtf8;
 	}
@@ -370,7 +379,7 @@ wstring OpenKeyHelper::getVersionString() {
 wstring OpenKeyHelper::getContentOfUrl(LPCTSTR url){
 	WCHAR path[MAX_PATH];
 	GetTempPath2(MAX_PATH, path);
-	wsprintf(path, TEXT("%s\\_OpenKey.tempf"), path);
+	wsprintf(path, TEXT("%s\\_ViKey.tempf"), path);
 	HRESULT res = URLDownloadToFile(NULL, url, path, 0, NULL);
 	
 	if (res == S_OK) {

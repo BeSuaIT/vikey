@@ -106,9 +106,9 @@ INT_PTR MacroDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lPara
 					GetWindowText(hMacroName, buffer, 128);
 					wstring name = buffer;
 					if (hasMacro(wideStringToUtf8(name))) {
-						SetWindowText(hAddButton, BTN_UPDATE_TEXT);
+						SetWindowText(hAddButton, tr(BTN_UPDATE_TEXT));
 					} else {
-						SetWindowText(hAddButton, BTN_ADD_TEXT);
+						SetWindowText(hAddButton, tr(BTN_ADD_TEXT));
 					}
 				}
 			} else if (HIWORD(wParam) == BN_CLICKED) {
@@ -169,18 +169,19 @@ void MacroDialog::initDialog() {
 	LVCOLUMN LvCol;
 	memset(&LvCol, 0, sizeof(LvCol));
 	LvCol.mask = LVCF_FMT | LVCF_TEXT | LVCF_WIDTH | LVCF_SUBITEM;
-	LvCol.pszText = (LPWSTR)L"Từ gõ tắt";
+	LvCol.pszText = (LPWSTR)tr(L"Từ gõ tắt");
 	LvCol.cx = col0;
 
 	SendMessage(listMacro, LVM_SETEXTENDEDLISTVIEWSTYLE, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER); // Set style
 	SendMessage(listMacro, LVM_INSERTCOLUMN, 0, (LPARAM)&LvCol); //macro name column
 
-	LvCol.pszText = (LPWSTR)L"Nội dung đầy đủ";
+	LvCol.pszText = (LPWSTR)tr(L"Nội dung đầy đủ");
 	LvCol.cx = listW - col0 - 4;
 	SendMessage(listMacro, LVM_INSERTCOLUMN, 1, (LPARAM)&LvCol); //macro content column
 
 	applyTheme();
 	fillData();
+	localizeDialog(hDlg);
 }
 
 void MacroDialog::wrapField(HWND ctrl, RECT& field, int radius) {
@@ -257,7 +258,7 @@ void MacroDialog::insertItem(const int& index, LPTSTR macroName, LPTSTR macroCon
 void MacroDialog::onSelectItem(const int & index) {
 	SetWindowText(hMacroName, utf8ToWideString(macroText[macroText.size() - 1 - index]).c_str());
 	SetWindowText(hMacroContent, utf8ToWideString(macroContent[macroText.size() - 1 - index]).c_str());
-	SetWindowText(hAddButton, BTN_UPDATE_TEXT);
+	SetWindowText(hAddButton, tr(BTN_UPDATE_TEXT));
 }
 
 void MacroDialog::onAddMacroButton() {
@@ -269,7 +270,7 @@ void MacroDialog::onAddMacroButton() {
 	wstring content = buffer;
 
 	if (name.compare(L"") == 0 || content.compare(L"") == 0) {
-		MessageBox(hDlg, _T("Bạn hãy nhập từ cần gõ tắt!"), _T("ViKey"), MB_OK);
+		MessageBox(hDlg, tr(_T("Bạn hãy nhập từ cần gõ tắt!")), _T("ViKey"), MB_OK);
 		return;
 	}
 
@@ -286,7 +287,7 @@ void MacroDialog::onDeleteMacroButton() {
 	wstring name = buffer;
 
 	if (name.compare(L"") == 0) {
-		MessageBox(hDlg, _T("Bạn hãy chọn từ cần xoá!"), _T("ViKey"), MB_OK);
+		MessageBox(hDlg, tr(_T("Bạn hãy chọn từ cần xoá!")), _T("ViKey"), MB_OK);
 		return;
 	}
 
@@ -296,7 +297,7 @@ void MacroDialog::onDeleteMacroButton() {
 		SetWindowText(hMacroContent, _T(""));
 		SetFocus(hMacroName);
 	}
-	SetWindowText(hAddButton, BTN_ADD_TEXT);
+	SetWindowText(hAddButton, tr(BTN_ADD_TEXT));
 }
 
 void MacroDialog::onImportMacroButton() {
@@ -317,8 +318,8 @@ void MacroDialog::onImportMacroButton() {
 	if (GetOpenFileName(&ofn) == TRUE) {
 		int msgboxID = MessageBox(
 			hDlg,
-			_T("Bạn có muốn giữ lại dữ liệu hiện tại không?"),
-			_T("Dữ liệu gõ tắt"),
+			tr(_T("Bạn có muốn giữ lại dữ liệu hiện tại không?")),
+			tr(_T("Dữ liệu gõ tắt")),
 			MB_ICONEXCLAMATION | MB_YESNO
 		);
 		wstring path = ofn.lpstrFile;
@@ -329,7 +330,7 @@ void MacroDialog::onImportMacroButton() {
 
 void MacroDialog::onExportMacrobutton() {
 	OPENFILENAME ofn;
-	TCHAR szFile[MAX_PATH] = { 'O', 'p', 'e', 'n', 'K', 'e', 'y', 'M', 'a', 'c', 'r', 'o' };
+	TCHAR szFile[MAX_PATH] = { 'V', 'i', 'K', 'e', 'y', 'M', 'a', 'c', 'r', 'o' };
 	ZeroMemory(&ofn, sizeof(ofn));
 	ofn.lStructSize = sizeof(ofn);
 	ofn.hwndOwner = hDlg;

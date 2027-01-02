@@ -191,6 +191,8 @@ BEGIN
     CONTROL         "",IDC_COMBO_THEME_MODE,"ViKeyDropdown",WS_TABSTOP,80,86,110,24
     CONTROL         "Tự ghi nhớ bảng mã theo ứng dụng",IDC_CHECK_SMART_SWITCH_CODE,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,116,150,11
+    CONTROL         "Giao diện tiếng Anh",IDC_CHECK_ENGLISH_INTERFACE,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,130,150,11
     CONTROL         "Tùy chỉnh Tray icon",IDC_CHECK_MODERN_ICON,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,172,20,110,11
     PUSHBUTTON      "",IDC_BUTTON_TRAY_ICON_CUSTOM,290,18,20,14
@@ -427,8 +429,8 @@ END
 //
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 2,3,0,0
- PRODUCTVERSION 2,3,0,0
+ FILEVERSION 2,4,0,0
+ PRODUCTVERSION 2,4,0,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -445,12 +447,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "ViKey Project - fork of OpenKey"
             VALUE "FileDescription", "ViKey - Bộ gõ Tiếng Việt nguồn mở"
-            VALUE "FileVersion", "2.3.0.0"
-            VALUE "InternalName", "OpenKey64.exe"
+            VALUE "FileVersion", "2.4.0.0"
+            VALUE "InternalName", "ViKey64.exe"
             VALUE "LegalCopyright", "Copyright (C) 2019 - Mai Vũ Tuyên; ViKey fork (C) 2026 BeSuaIT"
-            VALUE "OriginalFilename", "OpenKey64.exe"
+            VALUE "OriginalFilename", "ViKey64.exe"
             VALUE "ProductName", "ViKey"
-            VALUE "ProductVersion", "2.3.0.0"
+            VALUE "ProductVersion", "2.4.0.0"
         END
     END
     BLOCK "VarFileInfo"

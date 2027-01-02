@@ -91,7 +91,7 @@ void MainControlDialog::initDialog() {
     TCHAR title[256];
     TCHAR titleBuffer[256];
     LoadString(hIns, IDS_MAIN_DIALOG_TITLE, title, 256);
-    wsprintfW(titleBuffer, title, OpenKeyHelper::getVersionString().c_str());
+    wsprintfW(titleBuffer, tr(title), OpenKeyHelper::getVersionString().c_str());
     SetWindowText(hDlg, titleBuffer);
 
     //input type
@@ -249,9 +249,52 @@ void MainControlDialog::initDialog() {
     checkRememberTableCode = GetDlgItem(hTabPage3, IDC_CHECK_SMART_SWITCH_CODE);
     createToolTip(checkRememberTableCode, L"Khi đổi Bảng mã trong lúc dùng một ứng dụng, tự lưu bảng mã đó thành một trường hợp đặc biệt cho ứng dụng ấy");
 
+    checkEnglishInterface = GetDlgItem(hTabPage3, IDC_CHECK_ENGLISH_INTERFACE);
+    createToolTip(checkEnglishInterface, L"Chuyển giao diện ViKey sang tiếng Anh");
+
     layoutAll();
     fillData();
     applyTheme();
+    applyLanguage();
+}
+
+void MainControlDialog::rebuildLanguageCombos() {
+    auto rebuild = [](HWND combo, const vector<LPCTSTR>& items) {
+        if (!combo) return;
+        const int sel = (int)SendMessage(combo, CB_GETCURSEL, 0, 0);
+        SendMessage(combo, CB_RESETCONTENT, 0, 0);
+        for (size_t i = 0; i < items.size(); i++) {
+            wstring text = tr(wstring(items[i]));
+            SendMessage(combo, CB_ADDSTRING, (WPARAM)i, (LPARAM)text.c_str());
+        }
+        SendMessage(combo, CB_SETCURSEL, sel < 0 ? 0 : sel, 0);
+    };
+    rebuild(comboBoxInputType, OpenKeyManager::getInputType());
+    rebuild(comboBoxTableCode, OpenKeyManager::getTableCode());
+    if (comboThemeMode) {
+        const int sel = (int)SendMessage(comboThemeMode, CB_GETCURSEL, 0, 0);
+        SendMessage(comboThemeMode, CB_RESETCONTENT, 0, 0);
+        SendMessage(comboThemeMode, CB_ADDSTRING, 0, (LPARAM)tr(L"Theo hệ thống"));
+        SendMessage(comboThemeMode, CB_ADDSTRING, 0, (LPARAM)tr(L"Sáng"));
+        SendMessage(comboThemeMode, CB_ADDSTRING, 0, (LPARAM)tr(L"Tối"));
+        SendMessage(comboThemeMode, CB_SETCURSEL, sel < 0 ? 0 : sel, 0);
+    }
+}
+
+void MainControlDialog::applyLanguage() {
+    {
+        // Title contains the version number, so format it instead of relying
+        // on the exact-text lookup of localizeDialog().
+        TCHAR title[256];
+        TCHAR titleBuffer[256];
+        LoadString(GetModuleHandleW(NULL), IDS_MAIN_DIALOG_TITLE, title, 256);
+        wsprintfW(titleBuffer, tr(title), OpenKeyHelper::getVersionString().c_str());
+        SetWindowText(hDlg, titleBuffer);
+    }
+    rebuildLanguageCombos();
+    localizeDialog(hDlg);
+    updateHotkeySummary();
+    redrawAll();
 }
 
 // ---------------------------------------------------------------------------
@@ -514,33 +557,34 @@ void MainControlDialog::layoutSystemPage() {
 
     const int c1 = Layout::COL1_X, c2 = Layout::COL2_X;
     const int w1 = Layout::COL1_W, w2 = Layout::COL2_W;
-    const int rows[5] = { 2, 30, 58, 86, 114 };
-    // left column: five checkboxes in a clean vertical stack
+    const int rows[6] = { 0, 26, 52, 78, 104, 130 };
+    // left column: six checkboxes in a clean vertical stack
     moveCtrl(checkRunAsAdmin,            c1, rows[0], w1, Layout::ROW_H);
     moveCtrl(checkRunWithWindows,        c1, rows[1], w1, Layout::ROW_H);
     moveCtrl(checkShowOnStartup,         c1, rows[2], w1, Layout::ROW_H);
     moveCtrl(checkCreateDesktopShortcut, c1, rows[3], w1, Layout::ROW_H);
     moveCtrl(checkRememberTableCode,     c1, rows[4], w1, Layout::ROW_H);
-    // right column: five checkboxes in a clean vertical stack
+    moveCtrl(checkEnglishInterface,      c1, rows[5], w1, Layout::ROW_H);
+    // right column: five checkboxes, then the special cases row
     moveCtrl(checkModernIcon,            c2, rows[0], 180, Layout::ROW_H);
     moveCtrl(btnTrayCustom,              c2 + 184, 0, 30, 26);
     moveCtrl(checkFixChromium,           c2, rows[1], w2, Layout::ROW_H);
     moveCtrl(checkSupportMetroApp,       c2, rows[2], w2, Layout::ROW_H);
     moveCtrl(checkUseClipboard,          c2, rows[3], w2, Layout::ROW_H);
     moveCtrl(checkAutoExclude,           c2, rows[4], w2, Layout::ROW_H);
+    moveCtrl(checkSpecialCases,          c2, rows[5], 190, Layout::ROW_H);
+    moveCtrl(btnSpecialCases,            484, rows[5] - 4, 40, 30);
 
-    // sixth row: both "settings" items line up at the same height
+    // colour mode row under the left column
     HWND lblTheme = findStatic(hTabPage3, L"Chế độ màu:");
-    moveCtrl(lblTheme, c1, 142, 70, 30);
-    moveCtrl(comboThemeMode, 84, 142, 180, 30);
-    moveCtrl(checkSpecialCases, c2, 142, 190, 30);
-    moveCtrl(btnSpecialCases, 484, 142, 40, 30);
+    moveCtrl(lblTheme, c1, 156, 70, 30);
+    moveCtrl(comboThemeMode, 84, 156, 180, 30);
 
-    pageDecor[2].dividers.push_back(RECT{ S(8), S(186), S(Layout::PAGE_W - 8), S(187) });
+    pageDecor[2].dividers.push_back(RECT{ S(8), S(190), S(Layout::PAGE_W - 8), S(191) });
     HWND lblUpdate = findStatic(hTabPage3, L"Cập nhật");
-    moveCtrl(lblUpdate, 8, 192, 160, 18);
-    moveCtrl(checkCheckNewVersion, c1, 214, w1, Layout::ROW_H);
-    moveCtrl(hUpdateButton, c2, 210, 150, 30);
+    moveCtrl(lblUpdate, 8, 194, 160, 18);
+    moveCtrl(checkCheckNewVersion, c1, 216, w1, Layout::ROW_H);
+    moveCtrl(hUpdateButton, c2, 212, 150, 30);
 }
 
 // ---------------------------------------------------------------------------
@@ -552,7 +596,9 @@ bool MainControlDialog::isMutedStatic(HWND ctrl) const {
     wchar_t txt[128] = { 0 };
     GetWindowTextW(ctrl, txt, 127);
     static const wchar_t* kSpecialPrefix = L"Trường hợp đặc biệt";
+    static const wchar_t* kSpecialPrefixEn = L"Special cases";
     if (wcsncmp(txt, kSpecialPrefix, wcslen(kSpecialPrefix)) == 0) return false;
+    if (wcsncmp(txt, kSpecialPrefixEn, wcslen(kSpecialPrefixEn)) == 0) return false;
     return true;
 }
 
@@ -583,7 +629,7 @@ void MainControlDialog::drawMain(HDC hdc, const RECT& clip) {
 
     // tab strip
     UIStyle::fillRoundRect(mem, rcTabsTrack, S(10), p.trackBg, UIStyle::NO_COLOR);
-    static const wchar_t* tabs[3] = { L"Cơ bản", L"Phím tắt", L"Hệ thống" };
+    const wchar_t* tabs[3] = { tr(L"Cơ bản"), tr(L"Phím tắt"), tr(L"Hệ thống") };
     for (int i = 0; i < 3; i++) {
         const bool active = (i == currentTab);
         if (active) {
@@ -772,7 +818,7 @@ INT_PTR MainControlDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM
         case ID_BTN_DEFAULT: {
             int msgboxID = MessageBox(
                 hDlg,
-                _T("Bạn có chắc chắn muốn thiết lập lại cài đặt gốc?"),
+                tr(_T("Bạn có chắc chắn muốn thiết lập lại cài đặt gốc?")),
                 _T("ViKey"),
                 MB_ICONEXCLAMATION | MB_YESNO
             );
@@ -935,6 +981,7 @@ void MainControlDialog::fillData() {
 
     SendMessage(checkAutoExclude, BM_SETCHECK, vAutoExcludeOnEnglish ? 1 : 0, 0);
     SendMessage(checkSpecialCases, BM_SETCHECK, vSpecialCasesEnabled ? 1 : 0, 0);
+    SendMessage(checkEnglishInterface, BM_SETCHECK, vEnglishInterface ? 1 : 0, 0);
 
     // colour mode: index 0 = follow Windows (vDarkMode 2), 1 = light (0), 2 = dark (1)
     {
@@ -994,7 +1041,7 @@ void MainControlDialog::updateHotkeySummary() {
     } else if (!text.empty()) {
         text.erase(text.size() - 3); //remove trailing " + "
     }
-    if (text.empty()) text = L"(chưa đặt)";
+    if (text.empty()) text = tr(L"(chưa đặt)");
     SetWindowText(staticHotkeySummary, text.c_str());
 }
 
@@ -1214,6 +1261,11 @@ void MainControlDialog::onCheckboxClicked(const HWND& hWnd) {
         APP_SET_DATA(vSpecialCasesEnabled, val ? 1 : 0);
         updateSpecialDependents();
     }
+    else if (hWnd == checkEnglishInterface) {
+        val = (int)SendMessage(hWnd, BM_GETCHECK, 0, 0);
+        APP_SET_DATA(vEnglishInterface, val ? 1 : 0);
+        applyLanguage();
+    }
     SystemTrayHelper::updateData();
     saveConfigFile();
 }
@@ -1270,7 +1322,7 @@ void MainControlDialog::onUpdateButton() {
     if (OpenKeyManager::checkUpdate(newVersion)) {
         WCHAR msg[256];
         wsprintf(msg,
-            TEXT("ViKey có phiên bản mới (%s), bạn có muốn cập nhật không?"),
+            tr(TEXT("ViKey có phiên bản mới (%s), bạn có muốn cập nhật không?")),
             utf8ToWideString(newVersion).c_str());
 
         int msgboxID = MessageBox(
@@ -1283,7 +1335,9 @@ void MainControlDialog::onUpdateButton() {
             //Call OpenKeyUpdate
             WCHAR path[MAX_PATH];
             GetCurrentDirectory(MAX_PATH, path);
-            wsprintf(path, TEXT("%s\\OpenKeyUpdate.exe"), path);
+            wsprintf(path, TEXT("%s\\ViKeyUpdate.exe"), path);
+            if (GetFileAttributes(path) == INVALID_FILE_ATTRIBUTES)
+                wsprintf(path, TEXT("%s\\OpenKeyUpdate.exe"), path);
             ShellExecute(0, L"", path, 0, 0, SW_SHOWNORMAL);
 
             AppDelegate::getInstance()->onOpenKeyExit();
@@ -1291,7 +1345,7 @@ void MainControlDialog::onUpdateButton() {
 
     }
     else {
-        MessageBox(hDlg, _T("Bạn đang dùng phiên bản mới nhất!"), _T("ViKey Update"), MB_OK);
+        MessageBox(hDlg, tr(_T("Bạn đang dùng phiên bản mới nhất!")), _T("ViKey Update"), MB_OK);
     }
     EnableWindow(hUpdateButton, true);
 }
@@ -1301,7 +1355,7 @@ void MainControlDialog::requestRestartAsAdmin() {
     if (vRunAsAdmin && !IsUserAnAdmin()) {
         int msgboxID = MessageBox(
             hDlg,
-            _T("Bạn cần phải khởi động lại ViKey để kích hoạt chế độ Admin!\nBạn có muốn khởi động lại ViKey không?"),
+            tr(_T("Bạn cần phải khởi động lại ViKey để kích hoạt chế độ Admin!\nBạn có muốn khởi động lại ViKey không?")),
             _T("ViKey"),
             MB_ICONEXCLAMATION | MB_YESNO
         );

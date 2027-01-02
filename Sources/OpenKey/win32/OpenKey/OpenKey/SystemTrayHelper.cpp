@@ -51,7 +51,17 @@ redistribute your new version, it MUST be open source.
 #define MODIFY_MENU(MENU, COMMAND, DATA) ModifyMenu(MENU, COMMAND, \
 											MF_BYCOMMAND | (DATA ? MF_CHECKED : MF_UNCHECKED), \
 											COMMAND, \
-											menuData[COMMAND]);
+											tr(menuData[COMMAND]));
+
+static int otherCodePos = -1;
+
+static void setMenuText(HMENU menu, UINT id, const wchar_t* text) {
+	if (!menu || !text) return;
+	MENUITEMINFOW mii = { sizeof(mii) };
+	mii.fMask = MIIM_STRING;
+	mii.dwTypeData = (LPWSTR)text;
+	SetMenuItemInfoW(menu, id, FALSE, &mii);
+}
 
 static HMENU popupMenu;
 //static HMENU menuInputType;
@@ -265,7 +275,8 @@ void SystemTrayHelper::createPopupMenu() {
 	AppendMenu(otherCode, MF_CHECKED, POPUP_BK_HCM2, menuData[POPUP_BK_HCM2]);
 	AppendMenu(otherCode, MF_CHECKED, POPUP_VIETWARE_X, menuData[POPUP_VIETWARE_X]);
 	AppendMenu(otherCode, MF_CHECKED, POPUP_VIETWARE_F, menuData[POPUP_VIETWARE_F]);
-	AppendMenu(popupMenu, MF_POPUP, (UINT_PTR)otherCode, _T("Bảng mã khác"));
+	otherCodePos = GetMenuItemCount(popupMenu);
+	AppendMenu(popupMenu, MF_POPUP, (UINT_PTR)otherCode, tr(_T("Bảng mã khác")));
 
 	AppendMenu(popupMenu, MF_SEPARATOR, 0, 0);
 
@@ -279,15 +290,21 @@ void SystemTrayHelper::createPopupMenu() {
 
 static HICON g_customTrayIcon = NULL;
 
+static void loadTrayTip(int resId) {
+	LoadString(GetModuleHandle(0), resId, nid.szTip, 128);
+	wstring tip = tr(wstring(nid.szTip));
+	lstrcpynW(nid.szTip, tip.c_str(), 128);
+}
+
 static void loadTrayIcon() {
 	int icon = 0;
 	if (vLanguage) {
 		icon = IDI_ICON_STATUS_VIET;
-		LoadString(GetModuleHandle(0), IDS_TRAY_TITLE_2, nid.szTip, 128);
+		loadTrayTip(IDS_TRAY_TITLE_2);
 	}
 	else {
 		icon = IDI_ICON_STATUS_ENG;
-		LoadString(GetModuleHandle(0), IDS_TRAY_TITLE, nid.szTip, 128);
+		loadTrayTip(IDS_TRAY_TITLE);
 	}
 	if (vUseGrayIcon) {
 		// "Tùy chỉnh Tray icon": draw the V/E icon with the user's fill/border colours.
@@ -325,6 +342,19 @@ void SystemTrayHelper::updateData() {
 	MODIFY_MENU(otherCode, POPUP_VIETWARE_X, vCodeTable == 9);
 	MODIFY_MENU(otherCode, POPUP_VIETWARE_F, vCodeTable == 10);
 
+	// items without a checked state keep their language-dependent text
+	setMenuText(popupMenu, POPUP_MACRO_TABLE, tr(menuData[POPUP_MACRO_TABLE]));
+	setMenuText(popupMenu, POPUP_CONVERT_TOOL, tr(menuData[POPUP_CONVERT_TOOL]));
+	setMenuText(popupMenu, POPUP_CONTROL_PANEL, tr(menuData[POPUP_CONTROL_PANEL]));
+	setMenuText(popupMenu, POPUP_ABOUT_OPENKEY, tr(menuData[POPUP_ABOUT_OPENKEY]));
+	setMenuText(popupMenu, POPUP_OPENKEY_EXIT, tr(menuData[POPUP_OPENKEY_EXIT]));
+	if (otherCodePos >= 0) {
+		MENUITEMINFOW mii = { sizeof(mii) };
+		mii.fMask = MIIM_STRING;
+		mii.dwTypeData = (LPWSTR)tr(_T("Bảng mã khác"));
+		SetMenuItemInfoW(popupMenu, (UINT)otherCodePos, TRUE, &mii);
+	}
+
 	wstring hotkey = L"";
 	bool hasAdd = false;
 	if (convertToolHotKey & 0x100) {
@@ -360,13 +390,13 @@ void SystemTrayHelper::updateData() {
 			hotkey += (wchar_t)k;
 	}
 
-	wstring hotKeyString = menuData[POPUP_QUICK_CONVERT];
+	wstring hotKeyString = tr(menuData[POPUP_QUICK_CONVERT]);
 	if (hasAdd) {
 		hotKeyString += L" - [";
 		hotKeyString += hotkey;
 		hotKeyString += L"]";
 	}
-	ModifyMenu(popupMenu, POPUP_QUICK_CONVERT, MF_BYCOMMAND | MF_UNCHECKED, POPUP_QUICK_CONVERT, hotKeyString.c_str());
+	setMenuText(popupMenu, POPUP_QUICK_CONVERT, hotKeyString.c_str());
 }
 
 static HINSTANCE ins;
