@@ -227,6 +227,10 @@
 #define IDC_BUTTON_TRAY_V_BORDER_COLOR  1113
 #define IDC_BUTTON_TRAY_CLOSE           1114
 #define IDC_CHECK_ENGLISH_INTERFACE     1115
+#define IDC_STATIC_TRAY_E_LABEL         1116
+#define IDC_STATIC_TRAY_V_LABEL         1117
+#define IDC_STATIC_MACRO_NAME           1118
+#define IDC_STATIC_MACRO_CONTENT        1119
 #define IDC_STATIC                      -1
 
 // Next default values for new objects

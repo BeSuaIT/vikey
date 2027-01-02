@@ -308,7 +308,8 @@ static void loadTrayIcon() {
 	}
 	if (vUseGrayIcon) {
 		// "Tùy chỉnh Tray icon": draw the V/E icon with the user's fill/border colours.
-		HICON custom = TrayIconPainter::createIcon(vLanguage != 0, 32);
+		const int traySize = GetSystemMetrics(SM_CXSMICON) > 0 ? GetSystemMetrics(SM_CXSMICON) : 32;
+		HICON custom = TrayIconPainter::createIcon(vLanguage != 0, traySize);
 		if (custom) {
 			if (g_customTrayIcon) DestroyIcon(g_customTrayIcon);
 			g_customTrayIcon = custom;

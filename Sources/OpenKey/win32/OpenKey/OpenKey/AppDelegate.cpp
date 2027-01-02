@@ -56,13 +56,13 @@ int vAutoExcludeOnEnglish = 0;  // auto add app to the special cases list when s
 int vSpecialCasesEnabled = 1;   // master switch for the "Trường hợp đặc biệt" feature
 // custom tray icon colours (COLORREF values stored in the registry as DWORD)
 int vTrayIconEFillOn = 1;
-int vTrayIconEFillColor = RGB(255, 255, 255);
+int vTrayIconEFillColor = RGB(47, 176, 220);
 int vTrayIconEBorderOn = 1;
-int vTrayIconEBorderColor = RGB(0, 102, 204);
+int vTrayIconEBorderColor = RGB(47, 176, 220);
 int vTrayIconVFillOn = 1;
-int vTrayIconVFillColor = RGB(255, 255, 255);
+int vTrayIconVFillColor = RGB(246, 103, 103);
 int vTrayIconVBorderOn = 1;
-int vTrayIconVBorderColor = RGB(224, 38, 138);
+int vTrayIconVBorderColor = RGB(246, 103, 103);
 int vEnglishInterface = 0;      // 1 = English UI, 0 = Vietnamese UI
 //beta feature
 int vFixChromiumBrowser = 0; //new on version 2.0

@@ -16,15 +16,6 @@ TrayIconDialog: colour customisation for the tray icons.
 
 static inline int S(int v) { return UIStyle::scale(v); }
 
-static const int kCheckIds[4] = {
-	IDC_CHECK_TRAY_E_FILL, IDC_CHECK_TRAY_E_BORDER,
-	IDC_CHECK_TRAY_V_FILL, IDC_CHECK_TRAY_V_BORDER
-};
-static const int kSwatchIds[4] = {
-	IDC_BUTTON_TRAY_E_FILL_COLOR, IDC_BUTTON_TRAY_E_BORDER_COLOR,
-	IDC_BUTTON_TRAY_V_FILL_COLOR, IDC_BUTTON_TRAY_V_BORDER_COLOR
-};
-
 TrayIconDialog::TrayIconDialog(const HINSTANCE& hInstance, const int& resourceId)
 	: BaseDialog(hInstance, resourceId) {
 }
@@ -39,17 +30,15 @@ void TrayIconDialog::initDialog() {
 	UIStyle::init();
 	SET_DIALOG_ICON(IDI_APP_ICON);
 
-	swatches[0] = { GetDlgItem(hDlg, kCheckIds[0]), GetDlgItem(hDlg, kSwatchIds[0]), &vTrayIconEFillOn, &vTrayIconEFillColor };
-	swatches[1] = { GetDlgItem(hDlg, kCheckIds[1]), GetDlgItem(hDlg, kSwatchIds[1]), &vTrayIconEBorderOn, &vTrayIconEBorderColor };
-	swatches[2] = { GetDlgItem(hDlg, kCheckIds[2]), GetDlgItem(hDlg, kSwatchIds[2]), &vTrayIconVFillOn, &vTrayIconVFillColor };
-	swatches[3] = { GetDlgItem(hDlg, kCheckIds[3]), GetDlgItem(hDlg, kSwatchIds[3]), &vTrayIconVBorderOn, &vTrayIconVBorderColor };
+	swatchE = GetDlgItem(hDlg, IDC_BUTTON_TRAY_E_FILL_COLOR);
+	swatchV = GetDlgItem(hDlg, IDC_BUTTON_TRAY_V_FILL_COLOR);
+	lblE = GetDlgItem(hDlg, IDC_STATIC_TRAY_E_LABEL);
+	lblV = GetDlgItem(hDlg, IDC_STATIC_TRAY_V_LABEL);
 	btnClose = GetDlgItem(hDlg, IDC_BUTTON_TRAY_CLOSE);
 
 	UIStyle::prepareDialog(hDlg, false);
-	createToolTip(swatches[0].swatch, L"Màu nền của biểu tượng E");
-	createToolTip(swatches[1].swatch, L"Màu viền & chữ của biểu tượng E");
-	createToolTip(swatches[2].swatch, L"Màu nền của biểu tượng V");
-	createToolTip(swatches[3].swatch, L"Màu viền & chữ của biểu tượng V");
+	createToolTip(swatchE, L"Màu biểu tượng E");
+	createToolTip(swatchV, L"Màu biểu tượng V");
 
 	layout();
 	syncControls();
@@ -78,13 +67,10 @@ void TrayIconDialog::layout() {
 		if (c) SetWindowPos(c, NULL, S(x), S(y), S(w), S(h), SWP_NOZORDER | SWP_NOACTIVATE);
 	};
 	const int frameX[2] = { 20, 250 };
-	for (int f = 0; f < 2; f++) {
-		const int fx = frameX[f];
-		mv(swatches[f * 2].check, fx + 22, 16 + 106, 110, 26);
-		mv(swatches[f * 2].swatch, fx + 148, 16 + 106, 48, 26);
-		mv(swatches[f * 2 + 1].check, fx + 22, 16 + 140, 110, 26);
-		mv(swatches[f * 2 + 1].swatch, fx + 148, 16 + 140, 48, 26);
-	}
+	mv(lblE, frameX[0] + 22, 136, 96, 28);
+	mv(swatchE, frameX[0] + 124, 136, 48, 28);
+	mv(lblV, frameX[1] + 22, 136, 96, 28);
+	mv(swatchV, frameX[1] + 124, 136, 48, 28);
 	mv(btnClose, 390, 236, 70, 32);
 }
 
@@ -94,21 +80,16 @@ void TrayIconDialog::applyTheme() {
 }
 
 void TrayIconDialog::refreshSwatch(int index) {
-	if (index < 0 || index > 3) return;
-	SwatchCtl& sw = swatches[index];
-	if (sw.swatch) {
-		SetPropW(sw.swatch, L"ViColor", (HANDLE)(DWORD_PTR)((DWORD)(*sw.color) + 1));
-		InvalidateRect(sw.swatch, NULL, TRUE);
-	}
+	HWND sw = swatchAt(index);
+	if (!sw) return;
+	const COLORREF c = TrayIconPainter::color(index == 1);
+	SetPropW(sw, L"ViColor", (HANDLE)(DWORD_PTR)((DWORD)c + 1));
+	InvalidateRect(sw, NULL, TRUE);
 }
 
 void TrayIconDialog::syncControls() {
-	for (int i = 0; i < 4; i++) {
-		SwatchCtl& sw = swatches[i];
-		if (sw.check) SendMessageW(sw.check, BM_SETCHECK, (*sw.on) ? BST_CHECKED : BST_UNCHECKED, 0);
-		if (sw.swatch) EnableWindow(sw.swatch, (*sw.on) ? TRUE : FALSE);
-		refreshSwatch(i);
-	}
+	for (int i = 0; i < 2; i++) refreshSwatch(i);
+	InvalidateRect(hDlg, NULL, FALSE);
 }
 
 void TrayIconDialog::persistSettings() {
@@ -124,30 +105,27 @@ void TrayIconDialog::persistSettings() {
 }
 
 void TrayIconDialog::pickColor(int index) {
-	if (index < 0 || index > 3) return;
-	SwatchCtl& sw = swatches[index];
 	static COLORREF customColors[16] = { 0 };
 	CHOOSECOLORW cc = { 0 };
 	cc.lStructSize = sizeof(cc);
 	cc.hwndOwner = hDlg;
-	cc.rgbResult = (COLORREF)(*sw.color);
+	cc.rgbResult = TrayIconPainter::color(index == 1);
 	cc.lpCustColors = customColors;
 	cc.Flags = CC_FULLOPEN | CC_RGBINIT;
 	if (!ChooseColorW(&cc)) return;
-	*sw.color = (int)(cc.rgbResult & 0x00FFFFFF);
+	const int c = (int)(cc.rgbResult & 0x00FFFFFF);
+	if (index == 0) {
+		vTrayIconEFillOn = 1;
+		vTrayIconEFillColor = c;
+		vTrayIconEBorderOn = 1;
+		vTrayIconEBorderColor = c;
+	} else {
+		vTrayIconVFillOn = 1;
+		vTrayIconVFillColor = c;
+		vTrayIconVBorderOn = 1;
+		vTrayIconVBorderColor = c;
+	}
 	persistSettings();
-	refreshSwatch(index);
-	InvalidateRect(hDlg, NULL, FALSE);
-	SystemTrayHelper::updateData();
-}
-
-void TrayIconDialog::onCheckToggled(int index) {
-	if (index < 0 || index > 3) return;
-	SwatchCtl& sw = swatches[index];
-	const bool checked = sw.check && SendMessageW(sw.check, BM_GETCHECK, 0, 0) == BST_CHECKED;
-	*sw.on = checked ? 1 : 0;
-	persistSettings();
-	if (sw.swatch) EnableWindow(sw.swatch, checked ? TRUE : FALSE);
 	refreshSwatch(index);
 	InvalidateRect(hDlg, NULL, FALSE);
 	SystemTrayHelper::updateData();
@@ -182,10 +160,10 @@ INT_PTR TrayIconDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lP
 			const wchar_t* cap = captions[f];
 			UIStyle::drawText(hdc, cap, RECT{ S(frameX[f] + 14), S(18), S(frameX[f] + 160), S(38) },
 				p.textSecondary, UIStyle::fontRegular(), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-			// preview tile
-			const int psz = S(62);
+			// preview: the tray glyph itself, no badge/frame, on the dialog background
+			const int psz = S(72);
 			const int px0 = S(frameX[f] + 105) - psz / 2;
-			const int py0 = S(48);
+			const int py0 = S(46);
 			TrayIconPainter::draw(hdc, px0, py0, psz, f == 1);
 		}
 		EndPaint(hDlg, &ps);
@@ -209,20 +187,13 @@ INT_PTR TrayIconDialog::eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lP
 			}
 			break;
 		}
-		bool handled = false;
-		for (int i = 0; i < 4; i++) {
-			if (wmId == kCheckIds[i] && code == BN_CLICKED) {
-				onCheckToggled(i);
-				handled = true;
-				break;
-			}
-			if (wmId == kSwatchIds[i] && code == BN_CLICKED) {
-				pickColor(i);
-				handled = true;
-				break;
+		if (code == BN_CLICKED) {
+			if (wmId == IDC_BUTTON_TRAY_E_FILL_COLOR) {
+				pickColor(0);
+			} else if (wmId == IDC_BUTTON_TRAY_V_FILL_COLOR) {
+				pickColor(1);
 			}
 		}
-		(void)handled;
 		break;
 	}
 	}

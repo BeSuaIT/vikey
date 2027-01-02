@@ -13,6 +13,7 @@ redistribute your new version, it MUST be open source.
 -----------------------------------------------------------*/
 #include "OpenKeyManager.h"
 #include <shlobj.h>
+#include <cstdio>
 
 static vector<LPCTSTR> _inputType = {
 	_T("Telex"),
@@ -82,6 +83,21 @@ bool OpenKeyManager::checkUpdate(string& newVersion) {
 	}
 
 	newVersion = data.substr(posBegin, posEnd - posBegin);
+
+	// Compare dotted version names first (e.g. 2.5.0 > 2.4.1), so patch
+	// releases work too; the numeric versionCode below is only a fallback.
+	{
+		int nmaj = 0, nmin = 0, npat = 0;
+		if (sscanf_s(newVersion.c_str(), "%d.%d.%d", &nmaj, &nmin, &npat) >= 2) {
+			const DWORD cur = OpenKeyHelper::getVersionNumber();
+			const int cmaj = (int)(cur & 0xFF);
+			const int cmin = (int)((cur >> 8) & 0xFF);
+			const int cpat = (int)((cur >> 16) & 0xFF);
+			if (nmaj != cmaj) return nmaj > cmaj;
+			if (nmin != cmin) return nmin > cmin;
+			return npat > cpat;
+		}
+	}
 
 	posBegin = posEnd;
 	posBegin = data.find(versionCodeStr, posBegin);

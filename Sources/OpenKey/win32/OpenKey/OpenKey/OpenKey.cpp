@@ -444,13 +444,13 @@ void OpenKeyInit() {
 	APP_GET_DATA(vAutoExcludeOnEnglish, 0);
 	APP_GET_DATA(vSpecialCasesEnabled, 1);
 	APP_GET_DATA(vTrayIconEFillOn, 1);
-	APP_GET_DATA(vTrayIconEFillColor, (int)RGB(255, 255, 255));
+	APP_GET_DATA(vTrayIconEFillColor, (int)RGB(47, 176, 220));
 	APP_GET_DATA(vTrayIconEBorderOn, 1);
-	APP_GET_DATA(vTrayIconEBorderColor, (int)RGB(0, 102, 204));
+	APP_GET_DATA(vTrayIconEBorderColor, (int)RGB(47, 176, 220));
 	APP_GET_DATA(vTrayIconVFillOn, 1);
-	APP_GET_DATA(vTrayIconVFillColor, (int)RGB(255, 255, 255));
+	APP_GET_DATA(vTrayIconVFillColor, (int)RGB(246, 103, 103));
 	APP_GET_DATA(vTrayIconVBorderOn, 1);
-	APP_GET_DATA(vTrayIconVBorderColor, (int)RGB(224, 38, 138));
+	APP_GET_DATA(vTrayIconVBorderColor, (int)RGB(246, 103, 103));
 	APP_GET_DATA(vEnglishInterface, 0);
 	loadSpecialCases();
 

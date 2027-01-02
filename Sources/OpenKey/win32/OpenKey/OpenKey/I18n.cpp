@@ -194,6 +194,9 @@ static const TrEntry kStrings[] = {
 	{ L"Màu viền & chữ của biểu tượng E", L"Border & letter color of the E icon" },
 	{ L"Màu nền của biểu tượng V", L"Background color of the V icon" },
 	{ L"Màu viền & chữ của biểu tượng V", L"Border & letter color of the V icon" },
+	{ L"Màu biểu tượng", L"Icon color" },
+	{ L"Màu biểu tượng E", L"E icon color" },
+	{ L"Màu biểu tượng V", L"V icon color" },
 
 	// ---- Macro dialog ----
 	{ L"Thiết lập gõ tắt - ViKey", L"Macro Settings - ViKey" },

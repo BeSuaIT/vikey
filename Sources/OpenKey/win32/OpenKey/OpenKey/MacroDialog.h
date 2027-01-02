@@ -1,4 +1,4 @@
-/*----------------------------------------------------------
+﻿/*----------------------------------------------------------
 OpenKey - The Cross platform Open source Vietnamese Keyboard application.
 
 Copyright (C) 2019 Mai Vu Tuyen
@@ -18,8 +18,10 @@ class MacroDialog :	public BaseDialog {
 private:
 	HWND listMacro;
 	HWND hMacroName, hMacroContent;
-	HWND hAddButton, hAutoCaps;
+	HWND hAddButton, hDeleteButton, hAutoCaps;
+	HWND lblName, lblContent;
 	RECT rcNameField = { 0, 0, 0, 0 }, rcContentField = { 0, 0, 0, 0 }, rcListField = { 0, 0, 0, 0 };
+	bool listFocused = false;
 	HWND focusedEdit = NULL;
 	vector<vector<Uint32>> keys;
 	vector<string> macroText;
@@ -32,8 +34,9 @@ protected:
 	INT_PTR eventProc(HWND hDlg, UINT uMsg, WPARAM wParam, LPARAM lParam);
 	void initDialog();
 private:
+	void layout();
+	void placeField(HWND ctrl, RECT& field, int x, int y, int w, int h);
 	void saveAndReload();
-	void insertItem(const int& index, LPTSTR macroName, LPTSTR macroContent);
 
 	void onSelectItem(const int& index);
 	void onAddMacroButton();
@@ -44,6 +47,4 @@ private:
 
 	void onCheckboxClicked(const HWND& hWnd);
 	void applyTheme();
-	void wrapField(HWND ctrl, RECT& field, int radius);
 };
-
