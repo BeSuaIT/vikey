@@ -1,5 +1,19 @@
 # ViKey Change Log (kế thừa OpenKey)
 
+## ViKey 2.5.1 (02/01/2027)
+
+### Sửa lỗi & tối ưu
+- **Shortcut Desktop**: thêm `OpenKeyManager::removeDesktopShortcut()` và `updateDesktopShortcut(bool)`; bỏ tích "Tạo biểu tượng ngoài Desktop" sẽ xóa `ViKey.lnk` (và `OpenKey.lnk` legacy), tích sẽ tạo lại. Tạo/xóa qua worker thread + hàng đợi nên không chặn UI (lần đầu tạo shortcut không còn ~80ms).
+- **English Interface tức thì**:
+  - Cửa sổ chính đặt `WS_EX_COMPOSITED`; `redrawAll()` chỉ invalidate bất đồng bộ (`RDW_INVALIDATE | RDW_NOERASE | RDW_ALLCHILDREN`, bỏ `RDW_UPDATENOW`/`RDW_ERASE`).
+  - `I18n` tách `localizeWindowOnly` / `localizeChildren` / `localizeDialog`; trang đang xem dịch ngay, 2 trang ẩn đánh dấu `pageStale` và dịch khi `selectTab` (giảm số control phải đổi từ 49 xuống ~27).
+  - `UIStyle` thêm cache caption nút (`setControlText`) để nút/checkbox tự vẽ đổi chữ không cần `SetWindowText`; `WM_SETTEXT` từ code khác sẽ xóa cache để text native thắng.
+  - Tổng thời gian xử lý click English Interface giảm từ ~80ms xuống ~5-6ms.
+- **Tray**: cache `HICON` theo (ngôn ngữ, kích thước, màu) trong `SystemTrayHelper`; `MainControlDialog` chỉ gọi `SystemTrayHelper::updateData()` cho các tùy chọn liên quan tray (ngôn ngữ, kiểm tra chính tả, gõ tắt, hotkey chuyển mã, tray icon, English Interface...).
+- **Khởi động cùng Windows**: `runHiddenCommand` chạy trong thread phụ, không chờ `schtasks`; xóa task cũ gộp trong một lệnh `cmd /c ... & ...`; bật/tắt chỉ còn ~1ms, không treo UI/khởi động.
+- **Kiểm tra cập nhật**: `checkUpdate` so sánh `major.minor.patch` từ `versionName` (2.5.0 đã có) để 2.5.1 được phát hiện.
+- Bump 2.5.1 (mã Windows 132353), cập nhật README/RELEASES/CHANGELOG và tạo lại ảnh `store/screenshots/`.
+
 ## ViKey 2.5.0 (02/01/2027)
 
 ### Sửa lỗi & cải thiện

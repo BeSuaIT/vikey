@@ -2,7 +2,7 @@
 
 Bộ gõ tiếng Việt nguồn mở cho **Windows** và **macOS** — bản fork cá nhân của [OpenKey](https://github.com/tuyenvm/OpenKey) (tác giả gốc: Mai Vũ Tuyên), phát hành theo giấy phép GPLv3.
 
-> Bản 2.5.0 hoàn thiện **Tùy chỉnh Tray icon** (vẽ trực tiếp chữ V/E theo màu đã chọn, không thêm khung) và làm mới giao diện **Thiết lập gõ tắt** cho đồng bộ với các hộp thoại khác; sửa kiểm tra phiên bản để nhận đúng bản vá.
+> Bản 2.5.1 tối ưu phản hồi giao diện (chuyển English Interface tức thì, bật/tắt Khởi động cùng Windows không treo), xóa shortcut Desktop khi bỏ tích "Tạo biểu tượng ngoài Desktop", cùng với Tùy chỉnh Tray icon dạng chữ và giao diện gõ tắt mới từ 2.5.0.
 
 ## Tính năng
 
@@ -11,6 +11,13 @@ Bộ gõ tiếng Việt nguồn mở cho **Windows** và **macOS** — bản for
 - Gõ tắt (Macro), công cụ chuyển mã, tự ghi nhớ bảng mã / chế độ gõ theo ứng dụng.
 - Kiểm tra chính tả, khôi phục phím với từ sai, gõ nhanh (Quick Telex), phím tắt chuyển Việt/Anh.
 - Tự khởi động cùng hệ điều hành, chạy với quyền Admin (Windows), nhiều người dùng macOS.
+
+## Có gì mới trong ViKey 2.5.1
+
+- **Tạo / xóa shortcut Desktop**: tích "Tạo biểu tượng ngoài Desktop" sẽ tạo `ViKey.lnk`; bỏ tích sẽ xóa shortcut (kể cả `OpenKey.lnk` cũ). Thao tác chạy trên luồng nền nên không treo giao diện.
+- **Chuyển ngôn ngữ tức thì**: bật/tắt **English Interface** áp dụng ngay không còn hiện tượng reload hay nháy giao diện — các trang ẩn được dịch khi cần, chữ nút/checkbox được vẽ từ bộ đệm trong `UIStyle`, cửa sổ chính dùng `WS_EX_COMPOSITED` và vẽ bất đồng bộ một lần.
+- **Khởi động cùng Windows mượt**: lệnh `schtasks` chạy nền không chờ, nên tích/bỏ tích không còn khựng; khởi động ứng dụng cũng không bị chặn.
+- **Tray icon** có cache biểu tượng và chỉ cập nhật khi có thay đổi liên quan, các tùy chọn khác phản hồi ngay lập tức.
 
 ## Có gì mới trong ViKey 2.5.0
 

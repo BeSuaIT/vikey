@@ -1,5 +1,19 @@
 # ViKey Releases
 
+## v2.5.1 — ViKey 2.5.1 – Shortcut Desktop đúng trạng thái & tối ưu phản hồi
+
+**Ngày phát hành:** 02/01/2027 · **Tag:** `v2.5.1`
+
+### Sửa lỗi & tối ưu
+- **Tạo biểu tượng ngoài Desktop**: khi bỏ tích, shortcut `ViKey.lnk` trên Desktop được xóa (dọn luôn `OpenKey.lnk` cũ); tích thì tạo lại. Việc tạo/xóa chạy trên luồng nền có hàng đợi nên không treo UI.
+- **English Interface tức thì**: chuyển ngôn ngữ không còn "reload" giao diện. Cửa sổ chính bật `WS_EX_COMPOSITED` để hiển thị một khung hình hoàn chỉnh; chỉ dịch trang đang xem (trang ẩn dịch khi chuyển tab); caption nút/checkbox đi qua bộ đệm chữ trong `UIStyle` thay vì gọi `SetWindowText` hàng loạt; cập nhật tray icon dùng cache.
+- **Khởi động cùng Windows**: các lệnh `schtasks` được khởi chạy nền (không `WaitForSingleObject`), nên tích/bỏ tích trả về ngay và khởi động app không bị khựng.
+- **Các tùy chọn khác** chỉ cập nhật tray icon khi thực sự liên quan (bỏ gọi thừa khi bật/tắt checkbox không ảnh hưởng tray), cảm giác bấm mượt và tức thì hơn.
+- Kiểm tra cập nhật so sánh theo số phiên bản nên bản 2.5.0 nhận được 2.5.1.
+- Ảnh chụp trong `store/screenshots/` được tạo lại với phiên bản 2.5.1.
+
+**Bản đính kèm:** `ViKey-2.5.1-Windows-x64.zip`, `ViKey-2.5.1-Windows-x86.zip` (bên trong là `ViKey64.exe` hoặc `ViKey32.exe` và `ViKeyUpdate.exe`). macOS hiện build từ mã nguồn bằng Xcode.
+
 ## v2.5.0 — ViKey 2.5.0 – Tray icon dạng chữ & giao diện gõ tắt đồng bộ
 
 **Ngày phát hành:** 02/01/2027 · **Tag:** `v2.5.0`
